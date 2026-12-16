@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { STATUSES, spring, tap, statusDot, statusTone, statusChipOn, statusShort, ts, hmuaOf, hmuaLabel, hmuaTone, type Status, type Pipe, type Entry } from '../lib'
+import { STATUSES, spring, tap, statusDot, statusTone, statusChipOn, statusShort, hmuaOf, hmuaLabel, hmuaTone, type Status, type Pipe, type Entry } from '../lib'
 
 export function HmuaBadge({ e }: { e: Entry }) { const l = hmuaLabel(e); return l ? <span data-hmua={hmuaOf(e)} title={e.hmua_note || undefined}><Tag tone={hmuaTone(e)}>{l}</Tag></span> : null }
 
@@ -72,14 +72,12 @@ export function StatusChips({ id, name, status, onSet, size = 'md' }: { id: stri
 
 export function NoteBox({ id, pipe, rows = 2, compact }: { id: string; pipe: Pipe; rows?: number; compact?: boolean }) {
   const v = pipe.note(id)
-  const at = pipe.at(id)
   const ns = pipe.noteState(id)
   return (
     <div onClick={ev => ev.stopPropagation()} className="w-full">
       <textarea data-note={id} data-testid="note" value={v} rows={rows} onChange={ev => pipe.setNote(id, ev.target.value)} placeholder={compact ? 'Note: quote, slot, deposit…' : 'Note: quote, slot, deposit, who you spoke to…'}
-        className="w-full resize-y rounded-2xl bg-surface-2/70 border border-line px-3 py-2 text-[14px] leading-snug outline-none focus:border-clay focus:bg-surface transition" />
-      <div className="mt-1 flex items-center justify-between text-[11.5px] text-muted gap-2">
-        <span data-updated={id}>{at ? 'Updated ' + ts(at) : 'Not updated yet'}</span>
+        className="w-full resize-none rounded-2xl bg-surface-2/70 border border-line px-3 py-2 text-[14px] leading-snug outline-none focus:border-clay focus:bg-surface transition" />
+      {(ns === 'saving' || ns === 'saved' || ns === 'error') && <div className="mt-1 flex items-center justify-end text-[11.5px] text-muted gap-2">
         <AnimatePresence mode="wait">
           {ns === 'saving' && <motion.span key="saving" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-muted">Saving…</motion.span>}
           {ns === 'saved' && <motion.span key="saved" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="text-ok-ink font-semibold" data-savedtick={id} data-testid="saved-tick">Saved ✓</motion.span>}
@@ -90,7 +88,7 @@ export function NoteBox({ id, pipe, rows = 2, compact }: { id: string; pipe: Pip
             </motion.span>
           )}
         </AnimatePresence>
-      </div>
+      </div>}
     </div>
   )
 }

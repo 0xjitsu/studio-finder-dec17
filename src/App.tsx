@@ -234,29 +234,9 @@ export default function App() {
           <Progress data={DATA} counts={counts} contacted={contacted} replied={replied} stFilter={stFilter} setStFilter={setStFilter} syncState={syncState} hasSupabase={!!sb} nextUp={nextUp} onOpenNext={() => nextUp && setSel(nextUp)} />
         </div>
 
-        <FilterBar f={filterState} morePanel={morePanel} setMorePanel={setMorePanel} onOpenSheet={() => setFilterSheetOpen(true)} />
+        <FilterBar f={filterState} morePanel={morePanel} setMorePanel={setMorePanel} onOpenSheet={() => setFilterSheetOpen(true)} view={view} setView={setView} />
 
         <main className="max-w-6xl mx-auto px-4">
-          <div className="mt-6 mb-4 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="font-serif text-2xl sm:text-3xl" aria-live="polite">{list.length} {list.length === 1 ? 'place' : 'places'}</h2>
-              <div className="text-[13px] text-muted">of {DATA.length} · {active ? active + ' filter' + (active > 1 ? 's' : '') + ' on' : 'all shown'}</div>
-            </div>
-            <label className="text-sm text-muted flex items-center gap-2"><span className="hidden sm:inline">Sort</span>
-              <select value={sort} onChange={e => setSort(e.target.value as typeof sort)} className="h-11 rounded-full border border-line bg-surface px-4 text-ink text-sm">
-                <option value="priority">Priority</option><option value="price">Price ↑</option><option value="distance">Nearest</option>
-              </select></label>
-          </div>
-          <div className="-mt-1 mb-4 flex items-center gap-2" role="group" aria-label="View">
-            <span className="text-[12px] uppercase tracking-wider text-muted">View</span>
-            <div className="inline-flex rounded-full bg-surface border border-line p-1">
-              {([['cards', 'Cards'], ['list', 'List'], ['board', 'Board']] as const).map(([v, l]) => (
-                <button key={v} data-view={v} aria-pressed={view === v} onClick={() => setView(v)} className={'relative min-h-9 px-3.5 rounded-full text-[13px] font-medium transition-colors ' + (view === v ? 'text-bone' : 'text-muted')}>
-                  {view === v && <motion.span layoutId="viewpill" className="absolute inset-0 rounded-full bg-ink" transition={spring} />}
-                  <span className="relative">{l}</span>
-                </button>))}
-            </div>
-          </div>
 
           {list.length === 0 ? (
             <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="rounded-[28px] bg-surface/80 border border-line p-10 text-center">
@@ -276,7 +256,7 @@ export default function App() {
             ) : (
               <motion.div layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <AnimatePresence mode="popLayout" initial>
-                  {list.map((e, i) => <Card key={e.id} e={e} i={i} status={st(e.id)} pipe={pipe} onOpen={() => setSel(e)} onCopy={() => doCopy(e)} onSend={send} />)}
+                  {list.map((e, i) => <Card key={e.id} showRank={sort === 'priority'} e={e} i={i} status={st(e.id)} pipe={pipe} onOpen={() => setSel(e)} onCopy={() => doCopy(e)} onSend={send} />)}
                 </AnimatePresence>
               </motion.div>
             )
