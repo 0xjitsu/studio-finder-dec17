@@ -19,7 +19,8 @@
   "order": 1,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "cielo",
@@ -41,7 +42,10 @@
    "/img/cielo.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": [
+   "all-in-bespoke"
+  ]
  },
  {
   "id": "schild",
@@ -66,7 +70,8 @@
    "/img/schild2.webp"
   ],
   "window": "partial",
-  "windowNote": "Closes 6:30 PM"
+  "windowNote": "Closes 6:30 PM",
+  "tags": []
  },
  {
   "id": "ohw",
@@ -84,7 +89,8 @@
   "order": 4,
   "imgs": [],
   "window": "full",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "midnight",
@@ -106,7 +112,8 @@
    "/img/midnight.webp"
   ],
   "window": "partial",
-  "windowNote": "Closes 9 PM"
+  "windowNote": "Closes 9 PM",
+  "tags": []
  },
  {
   "id": "w9",
@@ -129,7 +136,8 @@
    "/img/w9.webp"
   ],
   "window": "full",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "um",
@@ -147,7 +155,8 @@
   "order": 7,
   "imgs": [],
   "window": "partial",
-  "windowNote": "Thu 4 to 7 PM only"
+  "windowNote": "Thu 4 to 7 PM only",
+  "tags": []
  },
  {
   "id": "studio01",
@@ -170,7 +179,8 @@
    "/img/studio01.webp"
   ],
   "window": "full",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "shaira",
@@ -188,7 +198,8 @@
   "order": 9,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "colin",
@@ -208,7 +219,8 @@
    "/img/colin.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "joann",
@@ -226,7 +238,8 @@
   "order": 11,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "acm",
@@ -246,7 +259,8 @@
    "/img/acm.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "p205",
@@ -264,7 +278,8 @@
   "order": 13,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "publiq",
@@ -285,7 +300,8 @@
    "/img/publiq.webp"
   ],
   "window": "full",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "guijo",
@@ -306,7 +322,8 @@
   "order": 15,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "silverlens",
@@ -328,7 +345,8 @@
    "/img/silverlens.webp"
   ],
   "window": "partial",
-  "windowNote": "Closes 6 PM (Tue-Sat)"
+  "windowNote": "Closes 6 PM (Tue-Sat)",
+  "tags": []
  },
  {
   "id": "pioneerx",
@@ -352,7 +370,8 @@
    "/img/pioneerx2.webp"
   ],
   "window": "full",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "liwanag",
@@ -376,7 +395,8 @@
    "/img/liwanag.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "pixelpro",
@@ -400,7 +420,8 @@
    "/img/pixelpro.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "parallax",
@@ -423,7 +444,8 @@
    "/img/parallax.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "hello",
@@ -441,7 +463,8 @@
   "order": 21,
   "imgs": [],
   "window": "full",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "perfect",
@@ -459,7 +482,8 @@
   "order": 22,
   "imgs": [],
   "window": "partial",
-  "windowNote": "Thu 9 AM to 7 PM"
+  "windowNote": "Thu 9 AM to 7 PM",
+  "tags": []
  },
  {
   "id": "viewfinder",
@@ -481,7 +505,8 @@
    "/img/viewfinder.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "frame",
@@ -500,7 +525,8 @@
   "order": 24,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "cratelabs",
@@ -518,7 +544,8 @@
   "order": 25,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "jmm",
@@ -536,7 +563,10 @@
   "order": 26,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": [
+   "all-in-bespoke"
+  ]
  },
  {
   "id": "trish",
@@ -556,7 +586,8 @@
    "/img/trish.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "sara",
@@ -574,7 +605,8 @@
   "order": 28,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": []
  },
  {
   "id": "cimmaroon",
@@ -593,7 +625,10 @@
    "/img/cimmaroon.webp"
   ],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "tags": [
+   "all-in-bespoke"
+  ]
  },
  {
   "id": "artillimite",
@@ -610,6 +645,349 @@
   "order": 30,
   "imgs": [],
   "window": "partial",
-  "windowNote": "Closes 8 PM"
+  "windowNote": "Closes 8 PM",
+  "tags": []
+ },
+ {
+  "id": "sage",
+  "name": "Sage Studios Manila (Capital House, BGC)",
+  "area": "BGC",
+  "tier": "Mid",
+  "kind": "Rental",
+  "price": "PHP 3,515/hr multi-use; 4,815/hr with full lighting; 5,415/hr Elite with white/green backdrop (sagestudiosmanila.com/rates)",
+  "pnum": 14445,
+  "km": 0.5,
+  "what": "Address: 1509 Capital House, 9th Ave cor Lane S, BGC. Podcast + co-creative space also used for shoots, rehearsals, workshops. Lights in Premium tier; backdrop in Elite or +PHP 500/hr; makeup room PHP 1,515/hr. No HMUA or photographer listed. Mainly video/podcast gear.",
+  "hours": "Mon-Fri 9 AM to 6 PM (site data); weekend not listed",
+  "flag": "Closes 6 PM on weekdays per site, so only a 1-6 PM slot works unless they extend. 50% non-refundable down payment within 24 hrs (search summary of terms page).",
+  "mobile": "+639524497004",
+  "email": "hello@sagestudiosmanila.com",
+  "ig": "sagestudiosmanila",
+  "fb": "SageStudiosManila",
+  "web": "https://www.sagestudiosmanila.com/rates",
+  "msg": "Hi Sage Studios! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Studio rental with lights + backdrop, rate for 3-4 hrs po? Pwede ba until later than 6 PM? Salamat! - Berna",
+  "src": "sagestudiosmanila.com/rates; sagestudiosmanila.com/contact; sagestudiosmanila.com/location",
+  "address": "1509 Capital House, 9th Avenue cor Lane S, BGC, Taguig",
+  "subarea": "BGC",
+  "lat": 14.554444,
+  "lng": 121.0529799,
+  "tags": [
+   "bgc",
+   "rental"
+  ],
+  "order": 31,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "vplay",
+  "name": "Virtual Playground Studio (Fort Pointe, BGC)",
+  "area": "BGC",
+  "tier": "Mid",
+  "kind": "Rental",
+  "price": "Not published",
+  "km": 0.5,
+  "what": "Address: 3F Fort Pointe 2 Bldg, 28th St / 7th Ave, BGC (per search summary of their site). 95 sqm multi-functional space used as dance studio, workshop room and photoshoot studio.",
+  "hours": "Not published",
+  "flag": "No phone or email on their official site; DM on Instagram or Facebook, or use the site contact form. A number shown in a search summary looked wrong, so it is left out.",
+  "ig": "virtualplaygroundglobal",
+  "fb": "VirtualPlaygroundPH",
+  "web": "https://www.virtualplayground.com.ph/studio-rental/",
+  "msg": "Hi Virtual Playground! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Studio rental for photoshoot, lights/backdrop included ba? Rate for 3-4 hrs po? Salamat! - Berna",
+  "src": "virtualplayground.com.ph/studio-rental; virtualplayground.com.ph (IG + FB links)",
+  "address": "3F Fort Pointe 2 Building, 28th Street, 7th Avenue, BGC, Taguig",
+  "subarea": "BGC",
+  "lat": 14.5505,
+  "lng": 121.0482,
+  "tags": [
+   "bgc",
+   "rental"
+  ],
+  "order": 32,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "fuji",
+  "name": "Fujifilm House of Photography (Park Triangle, BGC)",
+  "area": "BGC",
+  "tier": "Mid",
+  "kind": "Rental",
+  "price": "Not published",
+  "km": 0.8,
+  "what": "Address: 2F Park Triangle Mall, BGC. Opened 3 Dec 2026. Two rentable studios: one photography studio, one kitted with Fujifilm cameras, lights and audio. Gallery + cafe inside.",
+  "hours": "Not published",
+  "flag": "Brand new; rental rates and booking terms not published. Contact via IG/FB @houseofphotographyph.",
+  "ig": "houseofphotographyph",
+  "web": "https://www.fujifilm.com/ph/en/news/fujifilm-first-philippine-house-of-photography-bgc",
+  "msg": "Hi House of Photography! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Pwede ba i-book ang photography studio for 3-4 hrs? Rates and inclusions po? Salamat! - Berna",
+  "src": "fujifilm.com/ph news (2 Dec 2026); unbox.ph",
+  "address": "2F Park Triangle Mall, BGC, Taguig",
+  "subarea": "BGC",
+  "lat": 14.55268,
+  "lng": 121.05483,
+  "tags": [
+   "bgc",
+   "rental"
+  ],
+  "order": 33,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "xxvii",
+  "name": "Studio XXVII (High Street South, BGC)",
+  "area": "BGC",
+  "tier": "Mid",
+  "kind": "Photographer",
+  "price": "Not published",
+  "km": 0.8,
+  "what": "Address: High Street South Corp Plaza, BGC. Portrait studio posting indoor and 'Night Portraits' work with HMUA credited. 'For bookings and collaborations, message us.'",
+  "hours": "Not published",
+  "flag": "Only contact is their Facebook page (message). Rates and hours not published.",
+  "fb": "https://www.facebook.com/805272689328680",
+  "web": "https://www.photlo.com/PH/Taguig/805272689328680/Studio-XXVII",
+  "msg": "Hi Studio XXVII! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. May portrait + full-body package ba kayo, with HMUA? Rate po? Salamat! - Berna",
+  "src": "photlo.com Studio XXVII listing (their FB page feed)",
+  "address": "High Street South Corporate Plaza, BGC, Taguig",
+  "subarea": "BGC",
+  "lat": 14.54796,
+  "lng": 121.05141,
+  "tags": [
+   "bgc",
+   "artist-led"
+  ],
+  "order": 34,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "gazeta",
+  "name": "Gazeta Photo Xclusive (Forbes Town, BGC)",
+  "area": "BGC",
+  "tier": "Budget",
+  "kind": "Rental",
+  "price": "Not published",
+  "km": 0.4,
+  "what": "Address: 4th Floor Burgos Park Bldg, Forbestown Road, BGC. Self-shoot studio + photo printing.",
+  "hours": "Not published",
+  "flag": "Self-shoot studio, probably small rooms; check if a full-body editorial setup with her own team is possible. Booking site book.gazetapx.com did not load.",
+  "web": "http://book.gazetapx.com/",
+  "msg": "Hi Gazeta! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Pwede ba magdala ng sariling photographer/CD? Rate for 3-4 hrs po? Salamat! - Berna",
+  "src": "photlo.com Gazeta Photo Xclusive listing",
+  "address": "4th Floor, Burgos Park Building, Forbestown Road, BGC, Taguig",
+  "subarea": "Forbes Town",
+  "lat": 14.5524,
+  "lng": 121.0446,
+  "tags": [
+   "bgc",
+   "self-shoot"
+  ],
+  "order": 35,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "casa",
+  "name": "CASA Content Studio (Bayani Road, Fort Bonifacio)",
+  "area": "BGC",
+  "tier": "Budget",
+  "kind": "Rental",
+  "price": "Not published",
+  "km": 3.1,
+  "what": "Address: Bayani Road, Fort Bonifacio, Taguig. 80 sqm well-lit creative space in a private area for photoshoots, video and small events. Run by Cess, a multi-media artist.",
+  "hours": "Not published",
+  "mobile": "+639153790087",
+  "fb": "https://www.facebook.com/2074751849421856",
+  "web": "https://www.photlo.com/PH/Taguig/2074751849421856/CASA-Content-Studio-For-Rent",
+  "msg": "Hi CASA! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Studio rental, lights/backdrop included ba? Rate for 3-4 hrs po? Salamat! - Berna",
+  "src": "photlo.com CASA Content Studio listing (their FB page)",
+  "address": "Bayani Road, Fort Bonifacio, Taguig",
+  "subarea": "Fort Bonifacio (Bayani Rd)",
+  "lat": 14.5268,
+  "lng": 121.0424,
+  "tags": [
+   "near-bgc",
+   "rental"
+  ],
+  "order": 36,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "bloomerie",
+  "name": "Bloomerie Studios (Bayani Road, Fort Bonifacio)",
+  "area": "BGC",
+  "tier": "Budget",
+  "kind": "Rental",
+  "price": "Sessions from PHP 599 (search summary; not opened)",
+  "km": 3.1,
+  "what": "Address: 2nd Floor G&A Building, Bayani Road, Taguig (same building as Cebuana & Tactics). Self-photography studio with themed backdrops.",
+  "hours": "Mon-Sat 9 AM to 6 PM; Sun 2 PM to 5 PM",
+  "flag": "Self-shoot studio, closes 6 PM. Weak fit for a 3-4 hr editorial with a CD; backup only.",
+  "ig": "bloomeriestudios.mnl",
+  "web": "https://bloomeriestudios.youcanbook.me/",
+  "msg": "Hi Bloomerie! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Pwede ba magdala ng sariling photographer/CD? Rate po? Salamat! - Berna",
+  "src": "interiola.com Bloomerie Studios listing (their FB posts)",
+  "address": "2nd Floor, G&A Building, Bayani Road, Fort Bonifacio, Taguig",
+  "subarea": "Fort Bonifacio (Bayani Rd)",
+  "lat": 14.5268,
+  "lng": 121.0424,
+  "tags": [
+   "near-bgc",
+   "self-shoot"
+  ],
+  "order": 37,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "cocreate",
+  "name": "Co-Create Studios (Kapitolyo)",
+  "area": "Pasig",
+  "tier": "Mid",
+  "kind": "Rental",
+  "price": "PHP 18,000 / 6 hrs shoot rental (also a 6 hr option at 22,000); 25,000 / 10 hrs",
+  "pnum": 18000,
+  "km": 2.1,
+  "what": "Address: 29 West Capitol Drive, Kapitolyo, Pasig. Fully equipped photo/video studio for fashion, product and creative shoots.",
+  "hours": "Daily 9 AM to 9 PM",
+  "flag": "Smallest published block is 6 hrs (PHP 18,000). 50% non-refundable deposit to confirm.",
+  "mobile": "+639063369264",
+  "email": "cocreatestudiosmnl@gmail.com",
+  "ig": "cocreatestudios.mnl",
+  "web": "https://cocreatestudiosmnl.setmore.com/",
+  "msg": "Hi Co-Create! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Studio rental, may 3-4 hr rate ba or 6 hrs minimum? Lights included? Salamat! - Berna",
+  "src": "cocreatestudiosmnl.setmore.com",
+  "address": "29 West Capitol Drive, Kapitolyo, Pasig",
+  "subarea": "Kapitolyo",
+  "lat": 14.57109,
+  "lng": 121.05697,
+  "tags": [
+   "near-bgc",
+   "rental"
+  ],
+  "order": 38,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "leon",
+  "name": "LEON Studios Taguig (F. Manalo)",
+  "area": "BGC",
+  "tier": "Mid",
+  "kind": "All-in",
+  "price": "Not published",
+  "km": 4.1,
+  "what": "Address: 9 F. Manalo, Taguig (also 815 Banawe St., QC). All-In packages: HMUA, set styling, creative direction, wardrobe styling, unlimited shots. Also concept room rental. Known for magazine-cover styling.",
+  "hours": "Not published",
+  "flag": "Taguig but in Tipas, about 4 km from St. Luke's BGC, not BGC proper.",
+  "mobile": "+639158074117",
+  "email": "inquire.leonstudios@gmail.com",
+  "web": "https://www.photlo.com/PH/Taguig/771846299344271/LEON-Studios-Taguig",
+  "msg": "Hi LEON! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Interested sa All-In package, pero may sarili kaming CD. Pwede po? Rate? Salamat! - Berna",
+  "src": "photlo.com LEON Studios Taguig listing (their FB posts); thebeat.asia all-inclusive studios",
+  "address": "9 F. Manalo Street, Taguig",
+  "subarea": "Taguig (Tipas)",
+  "lat": 14.52739,
+  "lng": 121.07408,
+  "tags": [
+   "near-bgc",
+   "all-in-bespoke"
+  ],
+  "order": 39,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "oddcafe",
+  "name": "Odd Cafe / Oddspace (Salcedo, Makati)",
+  "area": "Makati",
+  "tier": "Mid",
+  "kind": "Rental",
+  "price": "Not published",
+  "what": "Address: 7F Finman Centre, 131 Tordesillas cor Bautista St, Salcedo Village, Makati. Plant-based cafe known for its photogenic interior (wavy colour-changing mirror, orange couch, neon). Same floor: Oddspace, listed as 'Event Space | Training Room | Gallery Showroom | Studio'. No published shoot package found.",
+  "hours": "Cafe daily 8 AM to 11 PM (Google listing via localphilippines.net)",
+  "flag": "oddcafe.ph is password-protected. Shoot rates and whether shoots are allowed during cafe hours are not published. Oddspace phone is from its Facebook listing; IG @oddcafeph is listed as the official profile on lostinmanila.com.",
+  "mobile": "+639177127518",
+  "ig": "oddcafeph",
+  "fb": "oddcafeph",
+  "web": "https://www.events1000.com/PH/Manila/2414621812118047/Oddspace",
+  "msg": "Hi Odd Cafe! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Pwede ba mag-photoshoot sa space or sa Oddspace studio? Rate for 3-4 hrs po? Salamat! - Berna",
+  "src": "events1000.com Oddspace listing; localphilippines.net Odd Cafe listing; lostinmanila.com; spot.ph (2022)",
+  "address": "7th Floor, Finman Centre, 131 Tordesillas cor Bautista St, Salcedo Village, Makati",
+  "subarea": "Salcedo",
+  "tags": [
+   "venue"
+  ],
+  "order": 40,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "brh",
+  "name": "BRH Project Creative Space (Mile Long, Makati)",
+  "area": "Makati",
+  "tier": "Mid",
+  "kind": "All-in",
+  "price": "Concept packages with HMUA + wardrobe + photographer PHP 10,000 to 15,000; creative space rental PHP 3,000/hr, 3 hr min (brhproject.simplybook.me)",
+  "pnum": 10000,
+  "what": "Address: Unit 331, Mile Long Building, Amorsolo St, Makati. All-inclusive editorial concepts ('We create what you desire'): creative direction, photographer, HMUA, wardrobe, set design. Each concept has its own in-house creative director. Space can also be rented (dream nook, palette playground, frame lab, fitting room).",
+  "hours": "Tue-Sun 1 PM to 8 PM",
+  "flag": "Their page says no same-day bookings, reserve in advance. Ask if bringing her own CD is OK and if the 3-4 hr editorial can be a custom concept.",
+  "mobile": "+639777264190",
+  "email": "brhprojectofficial@gmail.com",
+  "ig": "brhproject_official",
+  "web": "https://brhproject.simplybook.me/",
+  "msg": "Hi BRH! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Pwede ba custom editorial concept, 3-4 hrs, with HMUA, and dalhin ang sarili naming CD? Rate po? Salamat! - Berna",
+  "src": "brhproject.simplybook.me (packages, prices, contact); photlo.com BRH listing; thebeat.asia",
+  "address": "Unit 331, Mile Long Building, Amorsolo Street, Makati",
+  "subarea": "Makati (Legazpi/San Lorenzo)",
+  "tags": [
+   "all-in-bespoke"
+  ],
+  "order": 41,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
+ },
+ {
+  "id": "iamabi",
+  "name": "I am Abi Fine Art Photography (Abi Miguel)",
+  "area": "Pasig",
+  "tier": "Premium",
+  "kind": "All-in",
+  "price": "Not published",
+  "what": "Conceptual fine-art portrait studio led by Abi Miguel. Starts from the client's concept: online consultation, customized set, wardrobe, hair and makeup, guided shoot, archival prints. Also rents its 60 sqm production studio (shoot area, HMUA station, lounge, backdrops and lights on request).",
+  "hours": "Not published",
+  "flag": "Site header says Pasig but the footer address is 14 Hilltop Drive St, Quezon City. Confirm location. Suited to soft fine-art portraits more than fashion editorial.",
+  "mobile": "+639943744709",
+  "phone": "+639625415866",
+  "email": "abi@iamabi.com",
+  "ig": "iamabi.ph",
+  "fb": "iamabi05",
+  "web": "https://www.iamabi.com/",
+  "msg": "Hi Abi! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Custom fine-art portrait + full-body concept, with styling + HMUA, dala ang sarili naming CD. Rate po? Salamat! - Berna",
+  "src": "iamabi.com; iamabi.com/process; iamabi.com/the-i-am-abi-studio",
+  "address": "14 Hilltop Drive St, Quezon City (footer); site header says Pasig",
+  "subarea": "Pasig / QC (unconfirmed)",
+  "tags": [
+   "all-in-bespoke",
+   "artist-led"
+  ],
+  "order": 42,
+  "imgs": [],
+  "window": "unknown",
+  "windowNote": ""
  }
 ]

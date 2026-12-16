@@ -5,7 +5,11 @@ import { STATUSES, norm, type Entry, type Status } from './types'
 import { sb, fetchAll, savePatch, type Patch } from './sync'
 
 const DATA = raw as Entry[]
-const AREAS = ['Makati', 'BGC', 'Pasig', 'Pasay']
+const AREAS = ['BGC', 'Makati', 'Pasig', 'Other']
+// Area buckets for the chips: BGC / Makati / Pasig by the entry's area; everything else (Pasay, "Any" = travels to you) is Other.
+const areaOf = (e: Entry) => (e.area === 'BGC' || e.area === 'Makati' || e.area === 'Pasig') ? e.area : 'Other'
+const isBespoke = (e: Entry) => (e.tags || []).includes('all-in-bespoke')
+const kmLabel = (e: Entry) => e.km !== undefined && e.km !== null ? '≈ ' + e.km + ' km' : '— km'
 const ARTIST_IDS = new Set(DATA.filter(e => (e.kind === 'Photographer' && (e.tier === 'Artist' || e.tier === 'Premium')) || (e.tier === 'Artist' && e.kind !== 'Photographer')).map(e => e.id))
 const isArtist = (e: Entry) => ARTIST_IDS.has(e.id)
 const TYPES: { id: string; label: string; test: (e: Entry) => boolean }[] = [
@@ -20,6 +24,7 @@ const PRESETS: Preset[] = [
   { id: 'allin20', label: 'All-in under ₱20k', icon: '✨', test: e => e.kind === 'All-in' && e.pnum !== undefined && e.pnum < 20000 },
   { id: 'artist', label: 'Artist-led', icon: '🎨', test: isArtist },
   { id: 'bgc', label: 'Near BGC', icon: '📍', test: e => e.area === 'BGC' || (e.km !== undefined && e.km <= 6) },
+  { id: 'bespoke', label: 'All-in bespoke', icon: '💎', test: isBespoke },
   { id: 'late', label: 'Open late', icon: '🌙', test: e => e.window === 'full' },
   { id: 'wa', label: 'Has WhatsApp', icon: '💬', test: e => !!e.mobile },
 ]
@@ -183,7 +188,7 @@ export default function App() {
   const [type, setType] = useState('')
   const [maxP, setMaxP] = useState(PRICE_CAP)
   const [incUnpub, setIncUnpub] = useState(true)
-  const [sort, setSort] = useState<'priority' | 'price' | 'distance'>('priority')
+  const [sort, setSort] = useState<'priority' | 'price' | 'distance' | 'az'>('priority')
   const [stFilter, setStFilter] = useState<'All' | Status>('All')
   const [panel, setPanel] = useState(false)
   const [sel, setSel] = useState<Entry | null>(null)
@@ -317,11 +322,11 @@ export default function App() {
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [sel])
 
-  const base = (e: Entry, skip?: string) => {
+  const base = (e: Entry, skip?: string, skipArea?: boolean) => {
     const needle = q.trim().toLowerCase()
     if (needle && !(e.name + ' ' + e.what + ' ' + e.area + ' ' + e.kind + ' ' + e.tier + ' ' + e.price + (isArtist(e) ? ' artist-led artist editorial' : '')).toLowerCase().includes(needle)) return false
     for (const p of PRESETS) if (p.id !== skip && preset.includes(p.id) && !p.test(e)) return false
-    if (areas.length && !(areas.includes(e.area) || e.area === 'Any')) return false
+    if (!skipArea && areas.length && !areas.includes(areaOf(e))) return false
     const t = TYPES.find(x => x.id === type); if (t && !t.test(e)) return false
     if (maxP < PRICE_CAP && (e.pnum !== undefined ? e.pnum > maxP : !incUnpub)) return false
     if (stFilter !== 'All' && st(e.id) !== stFilter) return false
@@ -332,6 +337,7 @@ export default function App() {
     const num = (v?: number) => (v === undefined ? Infinity : v)
     if (sort === 'price') r = [...r].sort((a, b) => num(a.pnum) - num(b.pnum) || a.order - b.order)
     if (sort === 'distance') r = [...r].sort((a, b) => num(a.km) - num(b.km) || a.order - b.order)
+    if (sort === 'az') r = [...r].sort((a, b) => short(a.name).localeCompare(short(b.name), 'en'))
     return r
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, preset, areas, type, maxP, incUnpub, sort, stFilter, status])
@@ -343,6 +349,7 @@ export default function App() {
   const togglePreset = (id: string) => setPreset(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
   const counts = STATUSES.map(s => [s, DATA.filter(e => st(e.id) === s).length] as const)
   const artistOn = preset.includes('artist')
+  const areaCount = (a: string) => DATA.filter(e => areaOf(e) === a && base(e, undefined, true)).length
   const nextUp = DATA.find(e => st(e.id) === 'To contact')
   const contacted = DATA.filter(e => st(e.id) !== 'To contact').length
   const replied = DATA.filter(e => ['Replied', 'Quoted', 'Booked'].includes(st(e.id))).length
@@ -371,12 +378,26 @@ export default function App() {
             <span className="shrink-0 w-6" />
           </div>
         </div>
+        <div className="max-w-6xl mx-auto px-4 pb-2.5 flex items-center gap-2" data-areabar>
+          <span className="hidden sm:inline text-[11px] uppercase tracking-wider text-stone-400 shrink-0">Area</span>
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1" role="group" aria-label="Filter by area">
+            <button data-area="All" aria-pressed={!areas.length} onClick={() => setAreas([])} className={'shrink-0 min-h-9 px-3 rounded-full text-[13px] font-medium border transition-colors ' + (!areas.length ? 'bg-clay text-white border-clay' : 'bg-white/80 text-stone-700 border-stone-200/80')}>All areas</button>
+            {AREAS.map(a => <button key={a} data-area={a} aria-pressed={areas.includes(a)} onClick={() => setAreas(s => s.includes(a) ? s.filter(x => x !== a) : [...s, a])}
+              className={'shrink-0 min-h-9 px-3 rounded-full text-[13px] font-medium border transition-colors inline-flex items-center gap-1.5 ' + (areas.includes(a) ? 'bg-clay text-white border-clay' : 'bg-white/80 text-stone-700 border-stone-200/80')}>
+              {a === 'BGC' ? 'BGC' : a}<span className={'text-[11px] tabular-nums rounded-full px-1.5 ' + (areas.includes(a) ? 'bg-white/20' : 'bg-stone-100 text-stone-500')}>{areaCount(a)}</span></button>)}
+          </div>
+          <label className="shrink-0 flex items-center">
+            <span className="sr-only">Sort</span>
+            <select data-sort value={sort} onChange={e => setSort(e.target.value as typeof sort)} aria-label="Sort" className="h-9 rounded-full border border-stone-200 bg-white px-3 text-ink text-[13px] font-medium">
+              <option value="priority">Sort: Priority</option><option value="distance">Sort: Nearest</option><option value="price">Sort: Cheapest</option><option value="az">Sort: A–Z</option>
+            </select></label>
+        </div>
         <AnimatePresence initial={false}>
           {panel && (
             <motion.div key="panel" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
               <div className="max-w-6xl mx-auto px-4 pb-3">
                 <div className="rounded-3xl bg-white border border-stone-200/80 p-4 space-y-4 shadow-sm">
-                  <Group title="Area"><Chip on={!areas.length} onClick={() => setAreas([])}>All</Chip>{AREAS.map(a => <Chip key={a} on={areas.includes(a)} onClick={() => setAreas(s => s.includes(a) ? s.filter(x => x !== a) : [...s, a])}>{a}</Chip>)}</Group>
+                  <Group title="Area"><Chip on={!areas.length} onClick={() => setAreas([])}>All</Chip>{AREAS.map(a => <Chip key={a} on={areas.includes(a)} count={areaCount(a)} onClick={() => setAreas(s => s.includes(a) ? s.filter(x => x !== a) : [...s, a])}>{a}</Chip>)}</Group>
                   <Group title="Type"><Chip on={!type} onClick={() => setType('')}>Any</Chip>{TYPES.map(t => <Chip key={t.id} on={type === t.id} onClick={() => setType(type === t.id ? '' : t.id)}>{t.label}</Chip>)}</Group>
                   <div>
                     <div className="flex justify-between text-sm mb-1"><span className="text-stone-500">Max published price · 3–4 hrs</span><b className="tabular-nums">{maxP >= PRICE_CAP ? 'Any' : fmt(maxP)}</b></div>
@@ -532,11 +553,12 @@ function Card({ e, i, status, pipe, onOpen, onCopy, onSend }: { e: Entry; i: num
         <span className="absolute top-3 left-3 bg-white/95 backdrop-blur text-[12px] font-semibold rounded-full px-2.5 py-1 shadow-sm">#{e.order}</span>
         <span className={'absolute top-3 right-3 text-[12px] font-medium rounded-full px-2.5 py-1 backdrop-blur flex items-center gap-1.5 shadow-sm ' + statusTone[status]}><span className={'w-1.5 h-1.5 rounded-full ' + statusDot[status]} />{status}</span>
         <span className="absolute left-3 bottom-3 bg-white text-ink text-[13px] font-semibold rounded-full px-3 py-1.5 shadow">{priceShort(e)}</span>
-        {e.km !== undefined && <span className="absolute right-3 bottom-3 text-white drop-shadow text-[12px] font-medium">≈ {e.km} km est.</span>}
+        <span data-km={e.id} className={'absolute right-3 bottom-3 text-[12px] font-medium rounded-full px-2 py-0.5 ' + (e.imgs[0] ? 'text-white drop-shadow' : 'text-ink/50')}>{e.km !== undefined ? '≈ ' + e.km + ' km est.' : '— km'}</span>
       </div>
       <div className="p-4 sm:p-5 flex flex-col gap-2.5 flex-1">
         <div className="flex flex-wrap gap-1.5">
           {isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}
+          {isBespoke(e) && <Tag tone="bg-violet-50 text-violet-700">💎 All-in bespoke</Tag>}
           <Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag>
           {e.window === 'full' && <Tag tone="bg-sage text-emerald-800">Open 1–10 PM</Tag>}
           {e.window === 'partial' && <Tag tone="bg-amber-50 text-amber-800">{e.windowNote}</Tag>}
@@ -588,7 +610,7 @@ function ListRow({ e, i, status, pipe, onOpen, onSend }: { e: Entry; i: number; 
         <span className={'w-2.5 h-2.5 rounded-full shrink-0 ' + statusDot[status]} aria-hidden />
         <button onClick={onOpen} className="flex-1 min-w-0 text-left">
           <div className="truncate font-semibold text-[15px]"><span className="text-stone-400 tabular-nums mr-1.5">{e.order}</span>{short(e.name)}</div>
-          <div className="truncate text-[12px] text-stone-500">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area} · <span className="font-medium text-stone-600">{status}</span>{pipe.note(e.id) ? ' · 📝 ' + pipe.note(e.id) : ''}</div>
+          <div className="truncate text-[12px] text-stone-500">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area} · {kmLabel(e)} · <span className="font-medium text-stone-600">{status}</span>{pipe.note(e.id) ? ' · 📝 ' + pipe.note(e.id) : ''}</div>
         </button>
         <AnimatePresence>{pipe.justSaved(e.id) && <motion.span key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[11.5px] text-emerald-600 font-semibold shrink-0" data-savedtick={e.id}>✓</motion.span>}</AnimatePresence>
         {status === 'To contact' && <motion.button whileTap={{ scale: 0.94 }} onClick={() => onSend(e, best)} title={best.hint} aria-label={'Send via ' + best.label + ' to ' + e.name} className={'shrink-0 h-10 px-3 rounded-full text-[13px] font-semibold ' + actTone(best)}><span aria-hidden>{best.icon}</span> Send</motion.button>}
@@ -619,7 +641,7 @@ function Board({ list, st, pipe, onOpen, onSend }: { list: Entry[]; st: (id: str
                   const fwd: Status | null = cur === 'Not a fit' ? null : (STATUSES[k + 1] && STATUSES[k + 1] !== 'Not a fit' ? STATUSES[k + 1] : null)
                   return (
                     <motion.div layout key={e.id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={spring} className="rounded-2xl bg-white border border-stone-200/80 p-3 shadow-sm" data-bcard={e.id}>
-                      <button onClick={() => onOpen(e)} className="w-full text-left"><div className="font-semibold text-[14px] leading-tight"><span className="text-stone-400 tabular-nums mr-1">{e.order}</span>{short(e.name)}</div><div className="text-[12px] text-stone-500 mt-0.5">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area}</div></button>
+                      <button onClick={() => onOpen(e)} className="w-full text-left"><div className="font-semibold text-[14px] leading-tight"><span className="text-stone-400 tabular-nums mr-1">{e.order}</span>{short(e.name)}</div><div className="text-[12px] text-stone-500 mt-0.5">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area} · {kmLabel(e)}</div></button>
                       {pipe.note(e.id) && <div className="mt-1.5 text-[12px] text-stone-600 bg-bone/70 rounded-xl px-2 py-1 line-clamp-2">📝 {pipe.note(e.id)}</div>}
                       <div className="mt-2 flex items-center gap-1.5">
                         {cur === 'To contact' && <button onClick={() => onSend(e, bestAct(e))} className={'h-9 px-3 rounded-full text-[12.5px] font-semibold ' + actTone(bestAct(e))}>Send</button>}
@@ -665,12 +687,12 @@ function Sheet({ e, status, pipe, onClose, onCopy, onSend }: { e: Entry; status:
           )}
           <div className="p-5 space-y-5">
             <div>
-              <div className="flex flex-wrap gap-1.5"><Tag tone="bg-ink text-bone">#{e.order} priority</Tag>{isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}<Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
+              <div className="flex flex-wrap gap-1.5"><Tag tone="bg-ink text-bone">#{e.order} priority</Tag>{isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}{isBespoke(e) && <Tag tone="bg-violet-50 text-violet-700">💎 All-in bespoke</Tag>}<Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
                 {e.window === 'full' && <Tag tone="bg-sage text-emerald-800">Open 1–10 PM</Tag>}{e.window === 'partial' && <Tag tone="bg-amber-50 text-amber-800">{e.windowNote}</Tag>}</div>
               <h2 className="mt-3 font-serif text-[30px] leading-tight tracking-tight">{e.name}</h2>
               <div className="mt-2 text-[17px] font-semibold">{e.price}</div>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
-                <div className="rounded-2xl bg-white p-3"><dt className="text-stone-400">Distance</dt><dd className="font-medium">{e.km !== undefined ? '≈ ' + e.km + ' km (estimate)' : 'Not estimated'}</dd></div>
+                <div className="rounded-2xl bg-white p-3"><dt className="text-stone-400">Distance</dt><dd className="font-medium">{e.km !== undefined ? '≈ ' + e.km + ' km from St. Luke\'s BGC (estimate)' : '— (distance not estimated)'}</dd></div>
                 <div className="rounded-2xl bg-white p-3"><dt className="text-stone-400">Hours</dt><dd className="font-medium">{e.hours}</dd></div>
               </dl>
             </div>
