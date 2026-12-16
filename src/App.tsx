@@ -64,7 +64,7 @@ function detectDesktop(): boolean {
   if (typeof window === 'undefined') return false
   const ua = navigator.userAgent
   const mobileUA = /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(ua) || (/iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))
-  const fine = window.matchMedia('(pointer: fine)').matches
+  const fine = window.matchMedia('(pointer: fine)').matches || !window.matchMedia('(pointer: coarse)').matches // headless/no-pointer desktops count too
   return !mobileUA && fine && window.innerWidth >= 768
 }
 const useDesktop = (): boolean => {
