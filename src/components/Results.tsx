@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react'
 import {
   STATUSES, EASE_LUX, useDesktop, setDesktopFlag, bestAct, actions, actTone, isArtist, isBespoke,
-  short, priceShort, waHref, statusTone, statusDot, kmLabel, hmuaLabel, hmuaOf,
+  short, priceShort, priceParts, waHref, statusTone, statusDot, kmLabel, hmuaLabel, hmuaOf,
   type Entry, type Status, type Pipe, type Send,
 } from '../lib'
 import { StatusChips, NoteBox, Tag, HmuaBadge } from './ui'
@@ -10,19 +10,27 @@ export function Card({ e, i, status, pipe, onOpen, onCopy, onSend }: { e: Entry;
   const desktop = useDesktop(); setDesktopFlag(desktop)
   const best = bestAct(e)
   const quick = actions(e).filter(a => a.ch !== 'call' && a.ch !== best.ch && !((a.ch === 'viberchat' || a.ch === 'viber') && !desktop) && !(desktop && a.ch === 'viberchat')).slice(0, desktop ? 6 : 4)
+  const price = priceParts(e)
   return (
-    <motion.article layout layoutId={'card-' + e.id} data-testid="card" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: Math.min(i, 9) * 0.035, ease: EASE_LUX } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-      onClick={onOpen} className="group cursor-pointer overflow-hidden rounded-[26px] bg-surface border border-line shadow-[0_1px_2px_rgba(0,0,0,.15)] hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.45)] transition-shadow flex flex-col">
-      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-sand to-blush">
-        {e.imgs[0] ? <img src={e.imgs[0]} alt={e.name + ' (photo from their own site)'} loading="lazy" decoding="async" className="w-full h-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+    <motion.article layout layoutId={'card-' + e.id} data-testid="card"
+      initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-100px' }}
+      transition={{ duration: 0.9, delay: Math.min(i, 9) * 0.06, ease: EASE_LUX }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
+      onClick={onOpen} className="group card-surface cursor-pointer overflow-hidden rounded-[26px] bg-surface border border-line flex flex-col">
+      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-sand to-blush corner-marks">
+        {e.imgs[0] ? <img src={e.imgs[0]} alt={e.name + ' (photo from their own site)'} loading="lazy" decoding="async" className="card-img-zoom w-full h-full object-cover" />
           : <div className="w-full h-full grid place-items-center p-6 text-center"><div><div className="font-serif text-2xl text-ink/70 leading-tight">{short(e.name)}</div><div className="mt-2 text-[12px] uppercase tracking-widest text-ink/70">{isArtist(e) ? 'Artist-led' : e.kind}</div></div></div>}
-        {e.imgs[0] && <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" />}
-        <span className="absolute top-3 left-3 bg-surface/95 backdrop-blur text-[12px] font-semibold rounded-full px-2.5 py-1 shadow-sm">#{e.order}</span>
+        {e.imgs[0] && <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent" />}
+        <span className="absolute top-3 left-3 bg-surface/95 backdrop-blur text-[12px] font-semibold rounded-full px-2.5 py-1 shadow-sm font-serif">#{e.order}</span>
         <span className={'absolute top-3 right-3 text-[12px] font-medium rounded-full px-2.5 py-1 backdrop-blur flex items-center gap-1.5 shadow-sm ' + statusTone[status]}><span className={'w-1.5 h-1.5 rounded-full ' + statusDot[status]} />{status}</span>
-        <span className="absolute left-3 bottom-3 bg-surface text-ink text-[13px] font-semibold rounded-full px-3 py-1.5 shadow">{priceShort(e)}</span>
         <span data-km={e.id} className={'absolute right-3 bottom-3 text-[12px] font-medium rounded-full px-2 py-0.5 ' + (e.imgs[0] ? 'text-white drop-shadow' : 'text-ink/75')}>{e.km !== undefined ? '≈ ' + e.km + ' km est.' : '— km'}</span>
       </div>
       <div className="p-4 sm:p-5 flex flex-col gap-2.5 flex-1">
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <div className="font-serif leading-none tracking-tight" style={{ fontSize: price.label === 'Rate on request' ? '22px' : '28px' }}>{price.big}</div>
+            {price.label && <div className="mt-1 text-[10.5px] uppercase tracking-widest text-muted">{price.label}</div>}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {isArtist(e) && <Tag tone="bg-blush text-clay">Artist-led</Tag>}
           {isBespoke(e) && <Tag tone="bg-accent2-tint text-accent2-ink">All-in bespoke</Tag>}

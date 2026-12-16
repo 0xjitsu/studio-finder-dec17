@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react'
-import { AREAS, TYPES, STATUSES, PRESETS, PRICE_CAP, fmt, type Preset, type Status } from '../lib'
+import { AREAS, TYPES, STATUSES, PRESETS, BUDGET_STEPS, type Preset, type Status, type BudgetId } from '../lib'
 import { Chip, Group } from './ui'
 
 export interface FilterState {
@@ -7,10 +7,23 @@ export interface FilterState {
   areas: string[]; setAreas: (fn: (s: string[]) => string[]) => void; areaCount: (a: string) => number
   sort: 'priority' | 'price' | 'distance' | 'az'; setSort: (s: 'priority' | 'price' | 'distance' | 'az') => void
   type: string; setType: (t: string) => void
-  maxP: number; setMaxP: (n: number) => void
-  incUnpub: boolean; setIncUnpub: (b: boolean) => void
+  budget: BudgetId; setBudget: (b: BudgetId) => void
   stFilter: 'All' | Status; setStFilter: (s: 'All' | Status) => void
   advanced: number; active: number; reset: () => void; listLength: number
+}
+
+export function BudgetChips({ budget, setBudget }: Pick<FilterState, 'budget' | 'setBudget'>) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Budget">
+      <span className="hidden sm:inline text-[11px] uppercase tracking-wider text-muted shrink-0 mr-0.5">Budget</span>
+      {BUDGET_STEPS.map(b => (
+        <button key={b.id} type="button" data-testid="budget-chip" data-budget={b.id} aria-pressed={budget === b.id} onClick={() => setBudget(b.id)}
+          className={'shrink-0 min-h-9 px-3 rounded-full text-[13px] font-medium border transition-colors ' + (budget === b.id ? 'bg-ink text-bone border-ink' : 'bg-surface/80 text-ink/85 border-line hover:border-clay/60')}>
+          {b.label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 function SortSelect({ sort, setSort }: Pick<FilterState, 'sort' | 'setSort'>) {
@@ -28,11 +41,6 @@ function AdvancedPanel(f: FilterState) {
   return (
     <div className="rounded-3xl bg-surface border border-line p-4 space-y-4 shadow-sm">
       <Group title="Type"><Chip on={!f.type} onClick={() => f.setType('')}>Any</Chip>{TYPES.map(t => <Chip key={t.id} on={f.type === t.id} onClick={() => f.setType(f.type === t.id ? '' : t.id)}>{t.label}</Chip>)}</Group>
-      <div>
-        <div className="flex justify-between text-sm mb-1"><span className="text-muted">Max published price · 3–4 hrs</span><b className="tabular-nums">{f.maxP >= PRICE_CAP ? 'Any' : fmt(f.maxP)}</b></div>
-        <input type="range" min={2000} max={PRICE_CAP} step={500} value={f.maxP} onChange={e => f.setMaxP(+e.target.value)} className="w-full h-10" aria-label="Maximum price" />
-        <label className="flex items-center gap-3 text-sm min-h-11"><input type="checkbox" checked={f.incUnpub} onChange={e => f.setIncUnpub(e.target.checked)} className="w-5 h-5 accent-clay" /> Keep places that don't publish a price</label>
-      </div>
       <Group title="Status">{(['All', ...STATUSES] as const).map(s => <Chip key={s} on={f.stFilter === s} onClick={() => f.setStFilter(s)}>{s}</Chip>)}</Group>
     </div>
   )
@@ -57,6 +65,8 @@ export function FilterBar({ f, morePanel, setMorePanel, onOpenSheet }: { f: Filt
 
       <div className="hidden md:block pb-3 space-y-2.5">
         <div className="flex items-center gap-2">
+          <BudgetChips budget={f.budget} setBudget={f.setBudget} />
+          <div className="w-px self-stretch bg-line shrink-0" aria-hidden />
           <div className="flex gap-2 overflow-x-auto no-scrollbar snap-row flex-1 fade-mask">
             {PRESETS.map(p => <Chip key={p.id} on={f.preset.includes(p.id)} onClick={() => f.togglePreset(p.id)} count={f.presetCount(p)}><span aria-hidden>{p.icon}</span>{p.label}</Chip>)}
           </div>

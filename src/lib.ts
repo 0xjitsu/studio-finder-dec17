@@ -23,7 +23,6 @@ export const TYPES: { id: string; label: string; test: (e: Entry) => boolean }[]
 ]
 export type Preset = { id: string; label: string; icon: string; test: (e: Entry) => boolean }
 export const PRESETS: Preset[] = [
-  { id: 'allin20', label: 'All-in under ₱20k', icon: '', test: e => e.kind === 'All-in' && e.pnum !== undefined && e.pnum < 20000 },
   { id: 'artist', label: 'Artist-led', icon: '', test: isArtist },
   { id: 'bgc', label: 'Near BGC', icon: '', test: e => e.area === 'BGC' || (e.km !== undefined && e.km <= 6) },
   { id: 'bespoke', label: 'All-in bespoke', icon: '', test: isBespoke },
@@ -31,7 +30,16 @@ export const PRESETS: Preset[] = [
   { id: 'late', label: 'Open late', icon: '', test: e => e.window === 'full' },
   { id: 'wa', label: 'Has WhatsApp', icon: '', test: e => !!e.mobile },
 ]
-export const PRICE_CAP = 25000
+export type BudgetId = 'any' | '10k' | '20k' | '30k' | '50k'
+export const BUDGET_STEPS: { id: BudgetId; label: string; max: number }[] = [
+  { id: 'any', label: 'Any', max: Infinity },
+  { id: '10k', label: '≤₱10k', max: 10000 },
+  { id: '20k', label: '≤₱20k', max: 20000 },
+  { id: '30k', label: '≤₱30k', max: 30000 },
+  { id: '50k', label: '≤₱50k', max: 50000 },
+]
+// Studios without a published price always stay (shown as "Rate on request") — they're never hidden by budget.
+export const inBudget = (e: Entry, budget: BudgetId) => { if (budget === 'any') return true; if (e.pnum === undefined) return true; return e.pnum <= BUDGET_STEPS.find(b => b.id === budget)!.max }
 export const KEY = 'studio-finder-dec17-status'
 export const PENDING_KEY = 'studio-finder-dec17-pending'
 export const digits = (s: string) => s.replace(/[^0-9]/g, '')
@@ -40,6 +48,8 @@ export const fmt = (n: number) => '₱' + n.toLocaleString('en-PH')
 export const short = (n: string) => n.split(' (')[0]
 export const waHref = (e: Entry) => (e.mobile ? 'https://wa.me/' + digits(e.mobile) + '?text=' + enc(e.msg) : '')
 export const priceShort = (e: Entry) => (e.pnum !== undefined ? 'from ' + fmt(e.pnum) : e.kind === 'Gallery' ? 'Referrals' : 'Rate on request')
+export const priceParts = (e: Entry): { big: string; label: string } =>
+  e.pnum !== undefined ? { big: fmt(e.pnum), label: 'From' } : e.kind === 'Gallery' ? { big: 'Referrals', label: '' } : { big: 'On request', label: 'Rate on request' }
 export const spring = { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.8 }
 export const EASE_LUX: [number, number, number, number] = [0.32, 0.72, 0, 1]
 export const tap = () => { try { navigator.vibrate?.(8) } catch { /* unsupported */ } }

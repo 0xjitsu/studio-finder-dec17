@@ -1,7 +1,7 @@
 import { motion, useDragControls, type PanInfo } from 'motion/react'
 import { PRESETS, spring } from '../lib'
 import { Chip } from './ui'
-import { AdvancedPanel, SortSelect, type FilterState } from './FilterBar'
+import { AdvancedPanel, SortSelect, BudgetChips, type FilterState } from './FilterBar'
 
 export function FilterSheet({ f, onClose }: { f: FilterState; onClose: () => void }) {
   const controls = useDragControls()
@@ -18,6 +18,10 @@ export function FilterSheet({ f, onClose }: { f: FilterState; onClose: () => voi
           <button onClick={onClose} aria-label="Close filters" className="w-11 h-11 rounded-full bg-surface border border-line text-xl grid place-items-center">×</button>
         </div>
         <div className="overflow-y-auto overscroll-contain flex-1 px-4 pb-4 space-y-4">
+          <div>
+            <div className="text-[12px] uppercase tracking-wider text-muted mb-2">Budget</div>
+            <BudgetChips budget={f.budget} setBudget={f.setBudget} />
+          </div>
           <div>
             <div className="text-[12px] uppercase tracking-wider text-muted mb-2">Presets</div>
             <div className="flex flex-wrap gap-2">

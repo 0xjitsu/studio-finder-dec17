@@ -10,10 +10,11 @@ export function DetailSheet({ e, status, pipe, onClose, onCopy, onSend }: { e: E
   const onEnd = (_: unknown, info: PanInfo) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose() }
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center md:justify-center" role="dialog" aria-modal="true" aria-label={e.name}>
-      <motion.div className="absolute inset-0 bg-black/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div className="absolute inset-0 bg-black/70 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.div layout layoutId={'card-' + e.id} drag="y" dragControls={controls} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} onDragEnd={onEnd}
         initial={{ opacity: 0 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '100%' }} transition={spring}
-        className="relative w-full md:max-w-2xl max-h-[93vh] md:max-h-[88vh] flex flex-col bg-bone rounded-t-[30px] md:rounded-[30px] shadow-2xl overflow-hidden">
+        className="relative w-full md:max-w-2xl max-h-[93vh] md:max-h-[88vh] flex flex-col bg-bone rounded-t-[30px] md:rounded-[30px] border border-line overflow-hidden"
+        style={{ boxShadow: 'var(--shadow-card-hover)' }}>
         <div onPointerDown={ev => controls.start(ev)} className="touch-none cursor-grab active:cursor-grabbing shrink-0 pt-2.5 pb-2 px-4 flex items-center justify-between">
           <span className="w-11" />
           <span className="w-10 h-1.5 rounded-full bg-muted" aria-hidden />
@@ -22,7 +23,12 @@ export function DetailSheet({ e, status, pipe, onClose, onCopy, onSend }: { e: E
         <div className="overflow-y-auto overscroll-contain flex-1">
           {e.imgs.length > 0 && (
             <div className="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4">
-              {e.imgs.map(s => <img key={s} src={s} alt={e.name + ' photo'} className="snap-center shrink-0 w-[90%] md:w-[72%] aspect-[4/3] object-cover rounded-3xl" />)}
+              {e.imgs.map(s => (
+                <div key={s} className="relative snap-center shrink-0 w-[90%] md:w-[72%] aspect-[4/3] rounded-3xl overflow-hidden corner-marks">
+                  <img src={s} alt={e.name + ' photo'} className="w-full h-full object-cover" />
+                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
+                </div>
+              ))}
             </div>
           )}
           <div className="p-5 space-y-5">

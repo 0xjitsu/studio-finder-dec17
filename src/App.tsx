@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import {
-  DATA, PRESETS, TYPES, PRICE_CAP, STATUSES, KEY, PENDING_KEY, NOTE_KEY, VIEW_KEY,
-  useTheme, useDesktop, setDesktopFlag, areaOf, isArtist, short, copyText, goAct, spring,
-  type Preset, type Status, type Entry, type Pipe, type NoteState, type Send, type View,
+  DATA, PRESETS, TYPES, STATUSES, KEY, PENDING_KEY, NOTE_KEY, VIEW_KEY,
+  useTheme, useDesktop, setDesktopFlag, areaOf, isArtist, short, copyText, goAct, spring, inBudget,
+  type Preset, type Status, type Entry, type Pipe, type NoteState, type Send, type View, type BudgetId,
 } from './lib'
 import { norm } from './types'
 import { sb, fetchAll, savePatch, type Patch } from './sync'
@@ -25,8 +25,7 @@ export default function App() {
   const [preset, setPreset] = useState<string[]>([])
   const [areas, setAreas] = useState<string[]>([])
   const [type, setType] = useState('')
-  const [maxP, setMaxP] = useState(PRICE_CAP)
-  const [incUnpub, setIncUnpub] = useState(true)
+  const [budget, setBudget] = useState<BudgetId>('any')
   const [sort, setSort] = useState<'priority' | 'price' | 'distance' | 'az'>('priority')
   const [stFilter, setStFilter] = useState<'All' | Status>('All')
   const [morePanel, setMorePanel] = useState(false)
@@ -190,7 +189,7 @@ export default function App() {
     for (const p of PRESETS) if (p.id !== skip && preset.includes(p.id) && !p.test(e)) return false
     if (!skipArea && areas.length && !areas.includes(areaOf(e))) return false
     const t = TYPES.find(x => x.id === type); if (t && !t.test(e)) return false
-    if (maxP < PRICE_CAP && (e.pnum !== undefined ? e.pnum > maxP : !incUnpub)) return false
+    if (!inBudget(e, budget)) return false
     if (stFilter !== 'All' && st(e.id) !== stFilter) return false
     return true
   }
@@ -202,12 +201,12 @@ export default function App() {
     if (sort === 'az') r = [...r].sort((a, b) => short(a.name).localeCompare(short(b.name), 'en'))
     return r
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, preset, areas, type, maxP, incUnpub, sort, stFilter, status])
+  }, [q, preset, areas, type, budget, sort, stFilter, status])
   const presetCount = (p: Preset) => DATA.filter(e => p.test(e) && base(e, p.id)).length
 
-  const advanced = (areas.length ? 1 : 0) + (type ? 1 : 0) + (maxP < PRICE_CAP ? 1 : 0) + (stFilter !== 'All' ? 1 : 0)
+  const advanced = (areas.length ? 1 : 0) + (type ? 1 : 0) + (budget !== 'any' ? 1 : 0) + (stFilter !== 'All' ? 1 : 0)
   const active = advanced + preset.length + (q ? 1 : 0)
-  const reset = () => { setQ(''); setPreset([]); setAreas([]); setType(''); setMaxP(PRICE_CAP); setStFilter('All'); setIncUnpub(true) }
+  const reset = () => { setQ(''); setPreset([]); setAreas([]); setType(''); setBudget('any'); setStFilter('All') }
   const togglePreset = (id: string) => setPreset(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
   const counts = STATUSES.map(s => [s, DATA.filter(e => st(e.id) === s).length] as const)
   const areaCount = (a: string) => DATA.filter(e => areaOf(e) === a && base(e, undefined, true)).length
@@ -220,8 +219,7 @@ export default function App() {
     areas, setAreas, areaCount,
     sort, setSort,
     type, setType,
-    maxP, setMaxP,
-    incUnpub, setIncUnpub,
+    budget, setBudget,
     stFilter, setStFilter,
     advanced, active, reset, listLength: list.length,
   }
@@ -232,14 +230,11 @@ export default function App() {
         <Header q={q} setQ={setQ} theme={theme} toggleTheme={toggleTheme} scrolled={scrolled} />
 
         <div className="max-w-6xl mx-auto px-4">
+          <Hero />
           <Progress data={DATA} counts={counts} contacted={contacted} replied={replied} stFilter={stFilter} setStFilter={setStFilter} syncState={syncState} hasSupabase={!!sb} nextUp={nextUp} onOpenNext={() => nextUp && setSel(nextUp)} />
         </div>
 
         <FilterBar f={filterState} morePanel={morePanel} setMorePanel={setMorePanel} onOpenSheet={() => setFilterSheetOpen(true)} />
-
-        <div className="max-w-6xl mx-auto px-4">
-          <Hero />
-        </div>
 
         <main className="max-w-6xl mx-auto px-4">
           <div className="mt-6 mb-4 flex items-end justify-between gap-3">
