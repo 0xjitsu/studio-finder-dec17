@@ -11,7 +11,7 @@ function Plate({ e, i, small }: { e: Entry; i: number; small?: boolean }) {
   return (
     <div className={'plate w-full h-full grid place-items-center text-center ' + (small ? '' : 'p-6')} style={{ '--plate-hue': plateHue(e, i) } as CSSProperties}>
       <div className="plate-grain" aria-hidden />
-      <div className="relative font-serif leading-none text-bone/95" style={{ fontSize: small ? '15px' : '58px' }}>{initials(e.name)}</div>
+      <div className="relative font-serif leading-none text-[#f3ece1]/90" style={{ fontSize: small ? '15px' : '58px' }}>{initials(e.name)}</div>
     </div>
   )
 }
@@ -37,8 +37,8 @@ export function Card({ e, i, status, pipe, onOpen, onSend }: { e: Entry; i: numb
         <motion.button whileTap={{ scale: 0.9 }} onClick={ev => { ev.stopPropagation(); onSend(e, best) }} title={'Send via ' + best.label} aria-label={'Send via ' + best.label + ' to ' + e.name}
           className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface/95 backdrop-blur text-ink grid place-items-center shadow-sm text-[15px]">↗</motion.button>
         <div className="absolute inset-x-0 bottom-0 pt-12 pb-3 px-3.5" style={{ background: 'linear-gradient(to top, color-mix(in oklab, var(--plate-hue, var(--accent)) 35%, black 58%), transparent)' }}>
-          <div className="font-serif text-bone leading-tight tracking-tight truncate" style={{ fontSize: desktop ? '26px' : '22px' }}>{short(e.name)}</div>
-          <div className="mt-0.5 text-[10.5px] uppercase tracking-widest text-bone/80 truncate">{(e.area === 'Any' ? 'Any area' : e.area) + ' · ' + kmLabel(e)}</div>
+          <div className="font-serif text-[#f3ece1] leading-tight tracking-tight truncate" style={{ fontSize: desktop ? '26px' : '22px' }}>{short(e.name)}</div>
+          <div className="mt-0.5 text-[10.5px] uppercase tracking-widest text-[#f3ece1]/85 truncate">{(e.area === 'Any' ? 'Any area' : e.area) + ' · ' + kmLabel(e)}</div>
         </div>
       </div>
       <div className="p-3.5 sm:p-4 flex items-center gap-2">

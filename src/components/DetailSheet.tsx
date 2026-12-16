@@ -26,10 +26,10 @@ export function DetailSheet({ e, status, pipe, onClose, onCopy, onSend }: { e: E
         <div className="overflow-y-auto overscroll-contain flex-1">
           <div className="relative mx-4 aspect-[4/3] rounded-3xl overflow-hidden corner-marks" style={{ '--plate-hue': plateHue(e, e.order) } as CSSProperties}>
             {main ? <img key={main} src={main} alt={e.name + ' photo'} className="w-full h-full object-cover" />
-              : <div className="plate w-full h-full grid place-items-center"><div className="plate-grain" aria-hidden /><div className="relative font-serif text-[76px] leading-none text-bone/95">{initials(e.name)}</div></div>}
+              : <div className="plate w-full h-full grid place-items-center"><div className="plate-grain" aria-hidden /><div className="relative font-serif text-[76px] leading-none text-[#f3ece1]/95">{initials(e.name)}</div></div>}
             <div className="absolute inset-x-0 bottom-0 pt-16 pb-4 px-4" style={{ background: 'linear-gradient(to top, color-mix(in oklab, var(--plate-hue) 35%, black 60%), transparent)' }}>
-              <h2 className="font-serif text-bone leading-tight tracking-tight text-[28px]">{short(e.name)}</h2>
-              <div className="mt-0.5 text-[11px] uppercase tracking-widest text-bone/85">{(e.area === 'Any' ? 'Any area' : e.area) + ' · ' + kmLabel(e)}</div>
+              <h2 className="font-serif text-[#f3ece1] leading-tight tracking-tight text-[28px]">{short(e.name)}</h2>
+              <div className="mt-0.5 text-[11px] uppercase tracking-widest text-[#f3ece1]/85">{(e.area === 'Any' ? 'Any area' : e.area) + ' · ' + kmLabel(e)}</div>
             </div>
           </div>
           {e.imgs.length > 1 && (
