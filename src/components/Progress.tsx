@@ -33,7 +33,7 @@ export function Progress({ data, counts, contacted, replied, stFilter, setStFilt
         <span className={'w-2 h-2 rounded-full ' + (syncState === 'saved' || syncState === 'synced' ? 'bg-ok' : syncState === 'offline' ? 'bg-err' : 'bg-warn animate-pulse')} />
         {{ loading: 'Loading synced statuses…', synced: 'Synced across your devices ✓', saving: 'Saving…', saved: 'Saved ✓', retrying: 'Retrying…', offline: hasSupabase ? 'Offline: saved on this device, will sync when back online' : 'Saved on this device only' }[syncState]}
       </div>
-      {nextUp && <button onClick={onOpenNext} className="mt-3 w-full sm:w-auto min-h-12 rounded-2xl bg-ink text-bone px-5 text-left flex items-center justify-between gap-4"><span className="text-[14px]"><span className="text-bone/60">Next to contact · </span>#{nextUp.order} {short(nextUp.name)}</span><span>→</span></button>}
+      {nextUp && <button onClick={onOpenNext} className="mt-3 w-full sm:w-auto min-h-12 rounded-2xl bg-ink text-bone px-5 text-left flex items-center justify-between gap-4"><span className="text-[14px]"><span className="text-bone/80">Next to contact · </span>#{nextUp.order} {short(nextUp.name)}</span><span>→</span></button>}
     </section>
   )
 }
