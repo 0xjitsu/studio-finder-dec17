@@ -308,7 +308,7 @@ export default function App() {
   const pipe: Pipe = { set: (id, v) => setSt(id, v), note: id => notes[id] || '', setNote, at: id => times[id] || '', justSaved: id => !!savedTick[id] }
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2600) }
   const autoMessaged = (e: Entry) => { if ((statusRef.current[e.id] || 'To contact') === 'To contact') setSt(e.id, 'Messaged', { prefix: 'Auto · ' }) }
-  const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Copied ✓  Paste it to ' + short(e.name) : 'Could not copy: long-press the message instead'); if (ok) autoMessaged(e) }
+  const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Copied ✓  Paste it to ' + short(e.name) : 'Could not copy: long-press the message instead'); autoMessaged(e) }
 
   const send: Send = (e, a) => { goAct(e, a, flash); autoMessaged(e) }
   useEffect(() => {
@@ -595,6 +595,10 @@ function ListRow({ e, i, status, pipe, onOpen, onSend }: { e: Entry; i: number; 
         {next && status !== 'To contact' && <motion.button whileTap={{ scale: 0.94 }} onClick={() => pipe.set(e.id, next)} className="shrink-0 h-10 px-3 rounded-full bg-ink text-bone text-[13px] font-semibold" aria-label={'Move ' + e.name + ' to ' + next}>→ {next}</motion.button>}
       </div>
       <div className="mt-2.5"><StatusChips id={e.id} name={e.name} status={status} onSet={pipe.set} size="sm" /></div>
+      <details className="mt-1.5 group/n" onClick={ev => ev.stopPropagation()}>
+        <summary className="cursor-pointer list-none min-h-8 flex items-center gap-1.5 text-[12.5px] text-stone-500"><span className="transition group-open/n:rotate-90">›</span>{pipe.note(e.id) ? <span className="truncate text-stone-700">📝 {pipe.note(e.id)}</span> : <span>Add note (quote, slot, deposit)</span>}</summary>
+        <div className="pt-1.5"><NoteBox id={e.id} pipe={pipe} compact /></div>
+      </details>
     </motion.div>
   )
 }
