@@ -262,7 +262,7 @@ function Card({ e, i, status, onOpen, onCopy }: { e: Entry; i: number; status: S
       <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-sand to-blush">
         {e.imgs[0] ? <img src={e.imgs[0]} alt={e.name + ' (photo from their own site)'} loading="lazy" decoding="async" className="w-full h-full object-cover transition duration-700 group-hover:scale-[1.04]" />
           : <div className="w-full h-full grid place-items-center p-6 text-center"><div><div className="font-serif text-2xl text-ink/70 leading-tight">{short(e.name)}</div><div className="mt-2 text-[12px] uppercase tracking-widest text-ink/40">{isArtist(e) ? 'Artist-led' : e.kind}</div></div></div>}
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" />
+        {e.imgs[0] <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" /><div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" /> <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" />}
         <span className="absolute top-3 left-3 bg-white/95 backdrop-blur text-[12px] font-semibold rounded-full px-2.5 py-1 shadow-sm">#{e.order}</span>
         <span className={'absolute top-3 right-3 text-[12px] font-medium rounded-full px-2.5 py-1 backdrop-blur flex items-center gap-1.5 shadow-sm ' + statusTone[status]}><span className={'w-1.5 h-1.5 rounded-full ' + statusDot[status]} />{status}</span>
         <span className="absolute left-3 bottom-3 bg-white text-ink text-[13px] font-semibold rounded-full px-3 py-1.5 shadow">{priceShort(e)}</span>
