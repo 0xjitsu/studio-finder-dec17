@@ -1,0 +1,1 @@
+const e=require('./src/data.json');for(const x of e)console.log(x.order,x.id,'| mob',x.mobile||'-','| ph',x.phone||'-','| ig',x.ig||'-','| fb',x.fb||'-','| em',x.email||'-','| web',x.web||'-','| special',/[₱\n\r]|[\u{1F300}-\u{1FAFF}]/u.test(x.msg))
