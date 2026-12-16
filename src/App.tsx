@@ -1,15 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
+import { motion, AnimatePresence, MotionConfig, useDragControls, type PanInfo } from 'motion/react'
 import raw from './data.json'
 import { STATUSES, type Entry, type Status } from './types'
 
 const DATA = raw as Entry[]
 const AREAS = ['Makati', 'BGC', 'Pasig', 'Pasay']
+const ARTIST_IDS = new Set(DATA.filter(e => (e.kind === 'Photographer' && (e.tier === 'Artist' || e.tier === 'Premium')) || (e.tier === 'Artist' && e.kind !== 'Photographer')).map(e => e.id))
+const isArtist = (e: Entry) => ARTIST_IDS.has(e.id)
 const TYPES: { id: string; label: string; test: (e: Entry) => boolean }[] = [
   { id: 'studio', label: 'Studio', test: e => e.kind === 'All-in' || e.kind === 'Rental' },
-  { id: 'photographer', label: 'Photographer', test: e => e.kind === 'Photographer' },
   { id: 'allin', label: 'All-in', test: e => e.kind === 'All-in' },
-  { id: 'rental', label: 'Rental', test: e => e.kind === 'Rental' },
+  { id: 'rental', label: 'Rental only', test: e => e.kind === 'Rental' },
+  { id: 'photographer', label: 'Photographer', test: e => e.kind === 'Photographer' },
   { id: 'gallery', label: 'Gallery', test: e => e.kind === 'Gallery' },
+]
+type Preset = { id: string; label: string; icon: string; test: (e: Entry) => boolean }
+const PRESETS: Preset[] = [
+  { id: 'allin20', label: 'All-in under ₱20k', icon: '✨', test: e => e.kind === 'All-in' && e.pnum !== undefined && e.pnum < 20000 },
+  { id: 'artist', label: 'Artist-led', icon: '🎨', test: isArtist },
+  { id: 'bgc', label: 'Near BGC', icon: '📍', test: e => e.area === 'BGC' || (e.km !== undefined && e.km <= 6) },
+  { id: 'late', label: 'Open late', icon: '🌙', test: e => e.window === 'full' },
+  { id: 'wa', label: 'Has WhatsApp', icon: '💬', test: e => !!e.mobile },
 ]
 const PRICE_CAP = 25000
 const KEY = 'studio-finder-dec17-status'
@@ -17,24 +28,26 @@ const digits = (s: string) => s.replace(/[^0-9]/g, '')
 const enc = encodeURIComponent
 const fmt = (n: number) => '₱' + n.toLocaleString('en-PH')
 const short = (n: string) => n.split(' (')[0]
+const waHref = (e: Entry) => (e.mobile ? 'https://wa.me/' + digits(e.mobile) + '?text=' + enc(e.msg) : '')
+const priceShort = (e: Entry) => (e.pnum !== undefined ? 'from ' + fmt(e.pnum) : e.kind === 'Gallery' ? 'Referrals' : 'Rate on request')
+const spring = { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.8 }
 
-interface L { label: string; href: string; main?: boolean; icon: string }
+interface L { label: string; href: string; icon: string }
 function links(e: Entry): L[] {
   const out: L[] = []
-  const tel = e.phone || e.mobile
-  if (tel) out.push({ label: e.phone && e.mobile ? 'Call (1st number)' : 'Call', href: 'tel:' + tel, main: true, icon: '📞' })
-  if (e.phone && e.mobile) out.push({ label: 'Call (2nd number)', href: 'tel:' + e.mobile, icon: '📞' })
-  if (e.mobile) out.push({ label: 'WhatsApp', href: 'https://wa.me/' + digits(e.mobile) + '?text=' + enc(e.msg), main: true, icon: '💬' })
+  if (e.phone) out.push({ label: e.mobile ? 'Call landline / 1st' : 'Call', href: 'tel:' + e.phone, icon: '📞' })
+  if (e.mobile) out.push({ label: e.phone ? 'Call mobile / 2nd' : 'Call', href: 'tel:' + e.mobile, icon: '📱' })
+  if (e.mobile) out.push({ label: 'WhatsApp', href: waHref(e), icon: '💬' })
   if (e.mobile) out.push({ label: 'Viber', href: 'viber://chat?number=%2B' + digits(e.mobile), icon: '🟣' })
   if (e.ig) out.push({ label: 'Instagram', href: 'https://instagram.com/' + e.ig, icon: '📷' })
   if (e.fb) out.push({ label: 'Facebook', href: e.fb, icon: '👍' })
   if (e.email) out.push({ label: 'Email', href: 'mailto:' + e.email + '?subject=' + enc('Shoot inquiry: Thu 17 Dec, 1-10PM') + '&body=' + enc(e.msg), icon: '✉️' })
-  if (e.web) out.push({ label: 'Website / booking', href: e.web, icon: '🔗' })
+  if (e.web) out.push({ label: isArtist(e) ? 'Site / agency' : 'Website / booking', href: e.web, icon: '🔗' })
   return out
 }
 
 async function copyText(t: string): Promise<boolean> {
-  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true } } catch { /* fall through */ }
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true } } catch { /* fallback */ }
   const ta = document.createElement('textarea')
   ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0'
   document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, t.length)
@@ -44,34 +57,39 @@ async function copyText(t: string): Promise<boolean> {
   return ok
 }
 
-const statusColor: Record<Status, string> = {
-  'To contact': 'bg-stone-100 text-stone-600', Contacted: 'bg-sky-100 text-sky-700', Replied: 'bg-amber-100 text-amber-800', Booked: 'bg-emerald-100 text-emerald-700', No: 'bg-rose-100 text-rose-600',
+const statusTone: Record<Status, string> = {
+  'To contact': 'bg-white/90 text-stone-600', Contacted: 'bg-sky-50 text-sky-700', Replied: 'bg-amber-50 text-amber-800', Booked: 'bg-emerald-50 text-emerald-700', No: 'bg-rose-50 text-rose-600',
 }
+const statusDot: Record<Status, string> = { 'To contact': 'bg-stone-300', Contacted: 'bg-sky-500', Replied: 'bg-amber-500', Booked: 'bg-emerald-500', No: 'bg-rose-400' }
 
-function Chip({ on, children, onClick, tone }: { on?: boolean; children: React.ReactNode; onClick: () => void; tone?: string }) {
-  return <button type="button" onClick={onClick} aria-pressed={on}
-    className={'shrink-0 h-10 px-4 rounded-full text-sm font-medium border transition active:scale-95 whitespace-nowrap ' + (on ? 'bg-ink text-white border-ink' : 'bg-white text-stone-700 border-stone-200 hover:border-stone-400') + ' ' + (tone || '')}>{children}</button>
+function Chip({ on, children, onClick, count }: { on?: boolean; children: React.ReactNode; onClick: () => void; count?: number }) {
+  return <motion.button type="button" whileTap={{ scale: 0.94 }} transition={spring} onClick={onClick} aria-pressed={!!on}
+    className={'shrink-0 min-h-11 px-4 rounded-full text-[14px] font-medium border transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ' + (on ? 'bg-ink text-bone border-ink shadow-sm' : 'bg-white/80 text-stone-700 border-stone-200/80 hover:border-stone-400')}>
+    {children}{count !== undefined && <span className={'text-[11px] tabular-nums rounded-full px-1.5 ' + (on ? 'bg-white/15' : 'bg-stone-100 text-stone-500')}>{count}</span>}
+  </motion.button>
 }
+function Tag({ children, tone }: { children: React.ReactNode; tone?: string }) { return <span className={'rounded-full px-2.5 py-1 text-[11.5px] font-medium ' + (tone || 'bg-stone-100 text-stone-600')}>{children}</span> }
 
 export default function App() {
   const [q, setQ] = useState('')
+  const [preset, setPreset] = useState<string[]>([])
   const [areas, setAreas] = useState<string[]>([])
   const [type, setType] = useState('')
-  const [open, setOpen] = useState<'any' | 'overlap' | 'full'>('any')
-  const [wa, setWa] = useState(false)
   const [maxP, setMaxP] = useState(PRICE_CAP)
   const [incUnpub, setIncUnpub] = useState(true)
   const [sort, setSort] = useState<'priority' | 'price' | 'distance'>('priority')
   const [stFilter, setStFilter] = useState<'All' | Status>('All')
-  const [showPrice, setShowPrice] = useState(false)
+  const [panel, setPanel] = useState(false)
   const [sel, setSel] = useState<Entry | null>(null)
   const [toast, setToast] = useState('')
+  const [scrolled, setScrolled] = useState(false)
   const [status, setStatus] = useState<Record<string, Status>>(() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } })
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(status)) } catch { /* ignore */ } }, [status])
+  useEffect(() => { const f = () => setScrolled(window.scrollY > 24); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   const st = (id: string): Status => status[id] || 'To contact'
   const setSt = (id: string, v: Status) => setStatus(s => ({ ...s, [id]: v }))
-  const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 1800) }
-  const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Message copied ✓  ' + short(e.name) : 'Could not copy: long-press the message to copy') }
+  const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 1900) }
+  const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Copied ✓  Paste it to ' + short(e.name) : 'Could not copy: long-press the message instead') }
 
   useEffect(() => {
     document.body.style.overflow = sel ? 'hidden' : ''
@@ -79,202 +97,261 @@ export default function App() {
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [sel])
 
-  const list = useMemo(() => {
+  const base = (e: Entry, skip?: string) => {
     const needle = q.trim().toLowerCase()
-    const t = TYPES.find(x => x.id === type)
-    let r = DATA.filter(e => {
-      if (needle && !(e.name + ' ' + e.what + ' ' + e.area + ' ' + e.kind + ' ' + e.tier + ' ' + e.price).toLowerCase().includes(needle)) return false
-      if (areas.length && !(areas.includes(e.area) || e.area === 'Any')) return false
-      if (t && !t.test(e)) return false
-      if (open === 'full' && e.window !== 'full') return false
-      if (open === 'overlap' && e.window === 'unknown') return false
-      if (wa && !e.mobile) return false
-      if (e.pnum !== undefined ? (maxP < PRICE_CAP && e.pnum > maxP) : (maxP < PRICE_CAP && !incUnpub)) return false
-      if (stFilter !== 'All' && st(e.id) !== stFilter) return false
-      return true
-    })
+    if (needle && !(e.name + ' ' + e.what + ' ' + e.area + ' ' + e.kind + ' ' + e.tier + ' ' + e.price + (isArtist(e) ? ' artist-led artist editorial' : '')).toLowerCase().includes(needle)) return false
+    for (const p of PRESETS) if (p.id !== skip && preset.includes(p.id) && !p.test(e)) return false
+    if (areas.length && !(areas.includes(e.area) || e.area === 'Any')) return false
+    const t = TYPES.find(x => x.id === type); if (t && !t.test(e)) return false
+    if (maxP < PRICE_CAP && (e.pnum !== undefined ? e.pnum > maxP : !incUnpub)) return false
+    if (stFilter !== 'All' && st(e.id) !== stFilter) return false
+    return true
+  }
+  const list = useMemo(() => {
+    let r = DATA.filter(e => base(e))
     const num = (v?: number) => (v === undefined ? Infinity : v)
     if (sort === 'price') r = [...r].sort((a, b) => num(a.pnum) - num(b.pnum) || a.order - b.order)
     if (sort === 'distance') r = [...r].sort((a, b) => num(a.km) - num(b.km) || a.order - b.order)
     return r
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, areas, type, open, wa, maxP, incUnpub, sort, stFilter, status])
+  }, [q, preset, areas, type, maxP, incUnpub, sort, stFilter, status])
+  const presetCount = (p: Preset) => DATA.filter(e => p.test(e) && base(e, p.id)).length
 
-  const active = (areas.length ? 1 : 0) + (type ? 1 : 0) + (open !== 'any' ? 1 : 0) + (wa ? 1 : 0) + (maxP < PRICE_CAP ? 1 : 0) + (stFilter !== 'All' ? 1 : 0) + (q ? 1 : 0)
-  const reset = () => { setQ(''); setAreas([]); setType(''); setOpen('any'); setWa(false); setMaxP(PRICE_CAP); setStFilter('All'); setIncUnpub(true) }
+  const advanced = (areas.length ? 1 : 0) + (type ? 1 : 0) + (maxP < PRICE_CAP ? 1 : 0) + (stFilter !== 'All' ? 1 : 0)
+  const active = advanced + preset.length + (q ? 1 : 0)
+  const reset = () => { setQ(''); setPreset([]); setAreas([]); setType(''); setMaxP(PRICE_CAP); setStFilter('All'); setIncUnpub(true) }
+  const togglePreset = (id: string) => setPreset(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
   const counts = STATUSES.map(s => [s, DATA.filter(e => st(e.id) === s).length] as const)
+  const artistOn = preset.includes('artist')
+  const nextUp = DATA.find(e => st(e.id) === 'To contact')
 
   return (
-    <div className="min-h-screen pb-24">
-      <header className="sticky top-0 z-30 bg-paper/90 backdrop-blur border-b border-stone-200" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="max-w-6xl mx-auto px-4 pt-3 pb-2 flex items-center gap-3">
-          <div className="hidden sm:block font-semibold tracking-tight text-lg shrink-0">📸 Shoot Thu 17 Dec</div>
-          <div className="relative flex-1">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400">⌕</span>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search studios, photographers, areas…" inputMode="search" aria-label="Search"
-              className="w-full h-11 pl-9 pr-9 rounded-full bg-white border border-stone-200 text-base outline-none focus:border-ink" />
-            {q && <button aria-label="Clear" onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-stone-100 text-stone-500">×</button>}
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-screen pb-28 grain">
+      <header className={'sticky top-0 z-30 transition-[background,box-shadow] duration-300 ' + (scrolled ? 'bg-bone/85 backdrop-blur-xl shadow-[0_1px_0_rgba(0,0,0,.06)]' : 'bg-transparent')} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="max-w-6xl mx-auto px-4 pt-3 pb-2 flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2 shrink-0 pr-2"><span className="w-8 h-8 rounded-full bg-ink text-bone grid place-items-center text-sm">17</span><span className="font-serif text-lg">Shoot day</span></div>
+          <label className="relative flex-1 min-w-0">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-lg leading-none">⌕</span>
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search studios, photographers…" inputMode="search" aria-label="Search"
+              className="w-full h-12 pl-10 pr-10 rounded-2xl bg-white border border-stone-200/80 text-[16px] outline-none focus:border-clay focus:ring-4 focus:ring-clay/10 transition shadow-sm" />
+            {q && <button aria-label="Clear search" onClick={() => setQ('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center text-stone-500">×</button>}
+          </label>
+          <motion.button whileTap={{ scale: 0.94 }} onClick={() => setPanel(p => !p)} aria-expanded={panel}
+            className={'relative shrink-0 h-12 px-4 rounded-2xl border text-sm font-medium flex items-center gap-2 ' + (panel || advanced ? 'bg-ink text-bone border-ink' : 'bg-white border-stone-200/80')}>
+            <span aria-hidden>⚙︎</span><span className="hidden sm:inline">Filters</span>{advanced > 0 && <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-clay text-white text-[11px] grid place-items-center">{advanced}</span>}
+          </motion.button>
+        </div>
+        <div className="max-w-6xl mx-auto">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar snap-row px-4 pb-3 fade-mask">
+            {PRESETS.map(p => <Chip key={p.id} on={preset.includes(p.id)} onClick={() => togglePreset(p.id)} count={presetCount(p)}><span aria-hidden>{p.icon}</span>{p.label}</Chip>)}
+            {active > 0 && <Chip onClick={reset}><span className="text-clay">Clear all</span></Chip>}
+            <span className="shrink-0 w-6" />
           </div>
-          {active > 0 && <button onClick={reset} className="h-11 px-3 text-sm font-medium text-accent shrink-0">Clear ({active})</button>}
         </div>
-        <div className="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar">
-          <Chip on={!areas.length} onClick={() => setAreas([])}>All areas</Chip>
-          {AREAS.map(a => <Chip key={a} on={areas.includes(a)} onClick={() => setAreas(s => s.includes(a) ? s.filter(x => x !== a) : [...s, a])}>{a}</Chip>)}
-          <span className="w-px bg-stone-200 shrink-0 my-1" />
-          {TYPES.map(t => <Chip key={t.id} on={type === t.id} onClick={() => setType(type === t.id ? '' : t.id)}>{t.label}</Chip>)}
-          <span className="w-px bg-stone-200 shrink-0 my-1" />
-          <Chip on={open !== 'any'} onClick={() => setOpen(open === 'any' ? 'overlap' : open === 'overlap' ? 'full' : 'any')}>
-            {open === 'any' ? '🕐 Open 1–10 PM' : open === 'overlap' ? '🕐 Overlaps 1–10 PM' : '🕐 Open all of 1–10 PM'}</Chip>
-          <Chip on={wa} onClick={() => setWa(!wa)}>💬 Has WhatsApp</Chip>
-          <Chip on={maxP < PRICE_CAP || showPrice} onClick={() => setShowPrice(!showPrice)}>₱ {maxP < PRICE_CAP ? 'up to ' + fmt(maxP) : 'Price'}</Chip>
-        </div>
-        {showPrice && (
-          <div className="max-w-6xl mx-auto px-4 pb-3 fade">
-            <div className="rounded-2xl bg-white border border-stone-200 p-4">
-              <div className="flex justify-between text-sm mb-2"><span className="text-stone-500">Max published price (3–4 hr block)</span><b>{maxP >= PRICE_CAP ? 'Any' : fmt(maxP)}</b></div>
-              <input type="range" min={2000} max={PRICE_CAP} step={500} value={maxP} onChange={e => setMaxP(+e.target.value)} className="w-full h-8" aria-label="Maximum price" />
-              <div className="flex justify-between text-xs text-stone-400"><span>₱2k</span><span>₱{PRICE_CAP / 1000}k = no limit</span></div>
-              <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={incUnpub} onChange={e => setIncUnpub(e.target.checked)} className="w-5 h-5" /> Include places that don't publish a price</label>
-              <div className="mt-3 text-sm text-stone-500">Status</div>
-              <div className="mt-1 flex gap-2 overflow-x-auto no-scrollbar">
-                {(['All', ...STATUSES] as const).map(s => <Chip key={s} on={stFilter === s} onClick={() => setStFilter(s)}>{s}</Chip>)}
+        <AnimatePresence initial={false}>
+          {panel && (
+            <motion.div key="panel" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
+              <div className="max-w-6xl mx-auto px-4 pb-3">
+                <div className="rounded-3xl bg-white border border-stone-200/80 p-4 space-y-4 shadow-sm">
+                  <Group title="Area"><Chip on={!areas.length} onClick={() => setAreas([])}>All</Chip>{AREAS.map(a => <Chip key={a} on={areas.includes(a)} onClick={() => setAreas(s => s.includes(a) ? s.filter(x => x !== a) : [...s, a])}>{a}</Chip>)}</Group>
+                  <Group title="Type"><Chip on={!type} onClick={() => setType('')}>Any</Chip>{TYPES.map(t => <Chip key={t.id} on={type === t.id} onClick={() => setType(type === t.id ? '' : t.id)}>{t.label}</Chip>)}</Group>
+                  <div>
+                    <div className="flex justify-between text-sm mb-1"><span className="text-stone-500">Max published price · 3–4 hrs</span><b className="tabular-nums">{maxP >= PRICE_CAP ? 'Any' : fmt(maxP)}</b></div>
+                    <input type="range" min={2000} max={PRICE_CAP} step={500} value={maxP} onChange={e => setMaxP(+e.target.value)} className="w-full h-10" aria-label="Maximum price" />
+                    <label className="flex items-center gap-3 text-sm min-h-11"><input type="checkbox" checked={incUnpub} onChange={e => setIncUnpub(e.target.checked)} className="w-5 h-5 accent-clay" /> Keep places that don't publish a price</label>
+                  </div>
+                  <Group title="Status">{(['All', ...STATUSES] as const).map(s => <Chip key={s} on={stFilter === s} onClick={() => setStFilter(s)}>{s}</Chip>)}</Group>
+                  <div className="flex justify-between pt-1"><button onClick={reset} className="min-h-11 px-2 text-sm text-clay font-medium">Clear all</button><button onClick={() => setPanel(false)} className="min-h-11 px-5 rounded-full bg-ink text-bone text-sm font-medium">Show {list.length}</button></div>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main className="max-w-6xl mx-auto px-4">
-        <section className="pt-5 pb-2">
-          <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">Portrait + full-body shoot</h1>
-          <p className="mt-1 text-stone-600 text-[15px]">Thu 17 Dec 2026, anytime 1–10 PM · near St. Luke's BGC · budget under ₱50k for hair, makeup and photographer · nothing has been sent.</p>
-          <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar">
-            {counts.map(([s, n]) => <button key={s} onClick={() => setStFilter(stFilter === s ? 'All' : s)} className={'shrink-0 rounded-2xl px-4 py-2 text-left border ' + (stFilter === s ? 'border-ink' : 'border-transparent') + ' ' + statusColor[s]}><div className="text-xl font-semibold leading-none">{n}</div><div className="text-xs mt-1">{s}</div></button>)}
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} className="pt-4 sm:pt-8">
+          <div className="text-[12px] tracking-[0.18em] uppercase text-clay font-semibold">Thu 17 Dec 2026 · 1–10 PM</div>
+          <h1 className="mt-2 font-serif text-[34px] leading-[1.05] sm:text-6xl tracking-tight">Portrait &amp; full-body<br className="hidden sm:block" /> <em className="text-clay not-italic sm:italic">editorial shoot</em></h1>
+          <p className="mt-3 text-stone-600 text-[15px] sm:text-[17px] max-w-2xl leading-relaxed">Near St. Luke's BGC. Under ₱50k for hair, makeup and photographer. Nothing has been sent: every button opens your own app.</p>
+          <ol className="mt-5 grid grid-cols-3 gap-2 max-w-xl">
+            {[['1', 'Pick', 'Filter & open a card'], ['2', 'Copy', 'Taglish message ready'], ['3', 'Send & mark', 'WhatsApp / call, set status']].map(([n, t, d]) => (
+              <li key={n} className="rounded-2xl bg-white/70 border border-stone-200/70 p-3"><div className="text-clay font-serif text-xl leading-none">{n}</div><div className="mt-1 font-semibold text-[14px]">{t}</div><div className="text-[12px] text-stone-500 leading-snug">{d}</div></li>
+            ))}
+          </ol>
+          <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar snap-row -mx-4 px-4">
+            {counts.map(([s, n]) => (
+              <motion.button whileTap={{ scale: 0.95 }} key={s} onClick={() => setStFilter(stFilter === s ? 'All' : s)} className={'shrink-0 min-w-[92px] min-h-11 rounded-2xl px-3.5 py-2.5 text-left border transition-colors ' + (stFilter === s ? 'border-ink bg-white' : 'border-stone-200/70 bg-white/60')}>
+                <div className="flex items-center gap-1.5 text-[12px] text-stone-500"><span className={'w-2 h-2 rounded-full ' + statusDot[s]} />{s}</div>
+                <div className="text-2xl font-semibold tabular-nums leading-tight">{n}</div>
+              </motion.button>
+            ))}
           </div>
-        </section>
+          {nextUp && <button onClick={() => setSel(nextUp)} className="mt-3 w-full sm:w-auto min-h-12 rounded-2xl bg-ink text-bone px-5 text-left flex items-center justify-between gap-4"><span className="text-[14px]"><span className="text-bone/60">Next to contact · </span>#{nextUp.order} {short(nextUp.name)}</span><span>→</span></button>}
+        </motion.section>
 
-        <details open className="mt-4 rounded-3xl bg-ink text-white p-4 sm:p-5">
-          <summary className="cursor-pointer list-none flex items-center justify-between"><span className="font-semibold text-lg">⚡ Top 12 priority · copy &amp; go</span><span className="text-xs text-white/60">tap to fold</span></summary>
-          <p className="text-sm text-white/60 mt-1">Copy the message, then paste it into WhatsApp, Viber, Instagram or email.</p>
-          <ol className="mt-3 grid gap-2 md:grid-cols-2">
+        <section className="mt-8 rounded-[28px] bg-ink text-bone p-4 sm:p-6">
+          <div className="flex items-baseline justify-between gap-3"><h2 className="font-serif text-2xl">Top 12 · copy &amp; go</h2><span className="text-[12px] text-bone/50">priority order</span></div>
+          <ol className="mt-4 grid gap-2 md:grid-cols-2">
             {DATA.slice(0, 12).map(e => (
-              <li key={e.id} className="flex items-center gap-2 rounded-2xl bg-white/10 p-2 pl-3">
-                <span className="w-6 text-white/50 text-sm tabular-nums">{e.order}</span>
-                <button onClick={() => setSel(e)} className="flex-1 min-w-0 text-left"><div className="truncate font-medium">{short(e.name)}</div><div className="truncate text-xs text-white/60">{e.pnum ? 'from ' + fmt(e.pnum) : e.price} · {e.area === 'Any' ? 'Any area' : e.area}</div></button>
-                <span className={'hidden sm:inline text-[11px] px-2 py-0.5 rounded-full ' + statusColor[st(e.id)]}>{st(e.id)}</span>
-                <button onClick={() => doCopy(e)} className="h-11 px-4 rounded-xl bg-white text-ink text-sm font-semibold active:scale-95">Copy</button>
+              <li key={e.id} className="flex items-center gap-2 rounded-2xl bg-white/[.06] hover:bg-white/10 transition p-1.5 pl-3">
+                <span className={'w-2 h-2 rounded-full shrink-0 ' + statusDot[st(e.id)]} />
+                <button onClick={() => setSel(e)} className="flex-1 min-w-0 min-h-11 text-left"><div className="truncate font-medium text-[15px]"><span className="text-bone/40 tabular-nums mr-1.5">{e.order}</span>{short(e.name)}</div><div className="truncate text-[12px] text-bone/55">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area}{isArtist(e) ? ' · Artist-led' : ''}</div></button>
+                <motion.button whileTap={{ scale: 0.92 }} onClick={() => doCopy(e)} className="h-11 px-4 rounded-xl bg-bone text-ink text-sm font-semibold shrink-0">Copy</motion.button>
               </li>
             ))}
           </ol>
-        </details>
+        </section>
 
-        <div className="mt-8 mb-3 flex items-end justify-between gap-3">
-          <h2 className="text-xl font-semibold tracking-tight" aria-live="polite">{list.length} {list.length === 1 ? 'result' : 'results'} <span className="text-stone-400 font-normal text-base">of {DATA.length}</span></h2>
-          <label className="text-sm text-stone-500 flex items-center gap-2">Sort
-            <select value={sort} onChange={e => setSort(e.target.value as typeof sort)} className="h-10 rounded-full border border-stone-200 bg-white px-3 text-ink text-sm">
-              <option value="priority">Priority</option><option value="price">Price (low to high)</option><option value="distance">Distance (nearest)</option>
+        {artistOn && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-8 rounded-3xl bg-blush border border-clay/15 p-4 sm:p-5">
+            <div className="font-serif text-xl">🎨 Artist-led photographers &amp; spaces</div>
+            <p className="text-[14px] text-stone-700 mt-1 leading-relaxed">Editorial, Vogue-PH-level names and artist spaces. Rates aren't published, so inquire via their site, Instagram or agency (Artu Nepomuceno books through Artists &amp; Company). Expect a quote back, not an instant booking.</p>
+          </motion.div>
+        )}
+
+        <div className="mt-8 mb-4 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl sm:text-3xl" aria-live="polite">{list.length} {list.length === 1 ? 'place' : 'places'}</h2>
+            <div className="text-[13px] text-stone-500">of {DATA.length} · {active ? active + ' filter' + (active > 1 ? 's' : '') + ' on' : 'all shown'}</div>
+          </div>
+          <label className="text-sm text-stone-500 flex items-center gap-2"><span className="hidden sm:inline">Sort</span>
+            <select value={sort} onChange={e => setSort(e.target.value as typeof sort)} className="h-11 rounded-full border border-stone-200 bg-white px-4 text-ink text-sm">
+              <option value="priority">Priority</option><option value="price">Price ↑</option><option value="distance">Nearest</option>
             </select></label>
         </div>
 
         {list.length === 0 ? (
-          <div className="rounded-3xl bg-white border border-stone-200 p-10 text-center"><div className="text-4xl">🫥</div><p className="mt-2 font-medium">Nothing matches those filters.</p><button onClick={reset} className="mt-3 h-11 px-5 rounded-full bg-ink text-white">Clear filters</button></div>
+          <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="rounded-[28px] bg-white/80 border border-stone-200 p-10 text-center">
+            <div className="font-serif text-3xl">Nothing here yet</div>
+            <p className="mt-2 text-stone-500 text-[15px]">No place matches every filter. Try removing one, or start over.</p>
+            <button onClick={reset} className="mt-5 min-h-12 px-6 rounded-full bg-ink text-bone font-medium">Clear all filters</button>
+          </motion.div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((e, i) => <Card key={e.id} e={e} i={i} status={st(e.id)} onOpen={() => setSel(e)} onCopy={() => doCopy(e)} />)}
-          </div>
+          <motion.div layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <AnimatePresence mode="popLayout" initial={true}>
+              {list.map((e, i) => <Card key={e.id} e={e} i={i} status={st(e.id)} onOpen={() => setSel(e)} onCopy={() => doCopy(e)} />)}
+            </AnimatePresence>
+          </motion.div>
         )}
 
         <Chart onPick={setSel} />
         <NextTime />
-        <footer className="mt-10 text-xs text-stone-500 leading-5 pb-6">
-          Distances are estimates from St. Luke's BGC, not measured routes. Prices are as published or reported by the listing named on each card; always confirm. JB Estrada's numbers are unverified. Status is saved on this device only. Nothing here sends messages: every contact button opens your own app.
+        <footer className="mt-12 text-[12px] text-stone-500 leading-5 pb-6 max-w-3xl">
+          Distances are estimates from St. Luke's BGC, not measured routes. Prices are as published or reported by the source on each card; always confirm. JB Estrada's numbers are unverified. Status is saved on this device only. Nothing here sends messages.
         </footer>
       </main>
 
-      {sel && <Sheet e={sel} status={st(sel.id)} onStatus={v => setSt(sel.id, v)} onClose={() => setSel(null)} onCopy={() => doCopy(sel)} />}
-      {toast && <div role="status" className="fixed z-[60] left-1/2 -translate-x-1/2 bottom-6 bg-ink text-white text-sm px-4 py-3 rounded-full shadow-xl fade max-w-[90vw] text-center" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>{toast}</div>}
+      <AnimatePresence>{sel && <Sheet key={sel.id} e={sel} status={st(sel.id)} onStatus={v => setSt(sel.id, v)} onClose={() => setSel(null)} onCopy={() => doCopy(sel)} />}</AnimatePresence>
+      <AnimatePresence>{toast && <motion.div key="t" role="status" initial={{ opacity: 0, y: 16, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 16, x: '-50%' }} transition={spring}
+        className="fixed z-[70] left-1/2 bottom-24 bg-ink text-bone text-sm px-5 py-3 rounded-full shadow-2xl max-w-[90vw] text-center">{toast}</motion.div>}</AnimatePresence>
     </div>
+    </MotionConfig>
   )
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return <div><div className="text-[12px] uppercase tracking-wider text-stone-400 mb-2">{title}</div><div className="flex gap-2 overflow-x-auto no-scrollbar snap-row -mx-1 px-1">{children}</div></div>
 }
 
 function Card({ e, i, status, onOpen, onCopy }: { e: Entry; i: number; status: Status; onOpen: () => void; onCopy: () => void }) {
-  const wa = e.mobile
   return (
-    <article onClick={onOpen} className="card-in group cursor-pointer overflow-hidden rounded-3xl bg-white border border-stone-200 shadow-sm hover:shadow-lg transition flex flex-col" style={{ animationDelay: Math.min(i, 8) * 30 + 'ms' }}>
-      <div className="relative aspect-[16/10] bg-gradient-to-br from-stone-200 to-stone-100 overflow-hidden">
-        {e.imgs[0] ? <img src={e.imgs[0]} alt={e.name + ' (photo from their own site)'} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
-          : <div className="w-full h-full flex items-center justify-center p-6 text-center font-semibold text-stone-500">{short(e.name)}</div>}
-        <span className="absolute top-3 left-3 bg-white/95 text-xs font-semibold rounded-full px-2.5 py-1">#{e.order}</span>
-        <span className={'absolute top-3 right-3 text-xs font-medium rounded-full px-2.5 py-1 ' + statusColor[status]}>{status}</span>
+    <motion.article layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: Math.min(i, 9) * 0.035, ease: [0.2, 0.8, 0.2, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
+      onClick={onOpen} className="group cursor-pointer overflow-hidden rounded-[26px] bg-white border border-stone-200/70 shadow-[0_1px_2px_rgba(0,0,0,.04)] hover:shadow-[0_18px_40px_-18px_rgba(60,40,20,.35)] transition-shadow flex flex-col">
+      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-sand to-blush">
+        {e.imgs[0] ? <img src={e.imgs[0]} alt={e.name + ' (photo from their own site)'} loading="lazy" decoding="async" className="w-full h-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+          : <div className="w-full h-full grid place-items-center p-6 text-center"><div><div className="font-serif text-2xl text-ink/70 leading-tight">{short(e.name)}</div><div className="mt-2 text-[12px] uppercase tracking-widest text-ink/40">{isArtist(e) ? 'Artist-led' : e.kind}</div></div></div>}
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" />
+        <span className="absolute top-3 left-3 bg-white/95 backdrop-blur text-[12px] font-semibold rounded-full px-2.5 py-1 shadow-sm">#{e.order}</span>
+        <span className={'absolute top-3 right-3 text-[12px] font-medium rounded-full px-2.5 py-1 backdrop-blur flex items-center gap-1.5 shadow-sm ' + statusTone[status]}><span className={'w-1.5 h-1.5 rounded-full ' + statusDot[status]} />{status}</span>
+        <span className="absolute left-3 bottom-3 bg-white text-ink text-[13px] font-semibold rounded-full px-3 py-1.5 shadow">{priceShort(e)}</span>
+        {e.km !== undefined && <span className="absolute right-3 bottom-3 text-white text-[12px] font-medium">≈ {e.km} km est.</span>}
       </div>
-      <div className="p-4 flex flex-col gap-2 flex-1">
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
-          <Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
-          {e.window === 'full' && <Tag tone="bg-emerald-50 text-emerald-700">Open 1–10 PM</Tag>}
+      <div className="p-4 sm:p-5 flex flex-col gap-2.5 flex-1">
+        <div className="flex flex-wrap gap-1.5">
+          {isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}
+          <Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag>
+          {e.window === 'full' && <Tag tone="bg-sage text-emerald-800">Open 1–10 PM</Tag>}
           {e.window === 'partial' && <Tag tone="bg-amber-50 text-amber-800">{e.windowNote}</Tag>}
-          {wa && <Tag tone="bg-green-50 text-green-700">WhatsApp</Tag>}
-          {e.id === 'jb' && <Tag tone="bg-rose-50 text-rose-700">⚠ Unverified numbers</Tag>}
+          {e.id === 'jb' && <Tag tone="bg-rose-50 text-rose-700">⚠ Numbers unverified</Tag>}
         </div>
-        <h3 className="text-lg font-semibold leading-snug tracking-tight">{e.name}</h3>
-        <div className="text-[15px] font-medium text-ink line-clamp-2">{e.price}</div>
-        <div className="text-xs text-stone-500">{e.km !== undefined ? '≈ ' + e.km + ' km from St. Luke\'s BGC (estimate)' : 'Distance not estimated'}</div>
-        <p className="text-sm text-stone-600 line-clamp-2">{e.what}</p>
+        <h3 className="font-serif text-[22px] leading-tight tracking-tight">{e.name}</h3>
+        <p className="text-[14px] text-stone-600 line-clamp-2 leading-relaxed">{e.what}</p>
+        {isArtist(e) && e.pnum === undefined && <p className="text-[12.5px] text-clay">Rates not published: inquire via site / agency.</p>}
         <div className="mt-auto pt-2 flex gap-2">
-          <button onClick={ev => { ev.stopPropagation(); onCopy() }} className="flex-1 h-12 rounded-2xl bg-ink text-white font-semibold active:scale-95 transition">📋 Copy message</button>
-          {wa ? <a onClick={ev => ev.stopPropagation()} href={'https://wa.me/' + digits(wa) + '?text=' + enc(e.msg)} target="_blank" rel="noopener noreferrer" className="h-12 px-4 rounded-2xl bg-[#25d366] text-white font-semibold flex items-center active:scale-95" aria-label={'WhatsApp ' + e.name}>💬</a>
-            : <button className="h-12 px-4 rounded-2xl border border-stone-200 text-stone-600 font-medium" onClick={ev => { ev.stopPropagation(); onOpen() }}>Details</button>}
+          <motion.button whileTap={{ scale: 0.96 }} onClick={ev => { ev.stopPropagation(); onCopy() }} className="flex-1 h-12 rounded-2xl bg-ink text-bone font-semibold text-[15px]">Copy message</motion.button>
+          {e.mobile ? <motion.a whileTap={{ scale: 0.92 }} onClick={ev => ev.stopPropagation()} href={waHref(e)} target="_blank" rel="noopener noreferrer" className="h-12 w-12 rounded-2xl bg-[#25d366] text-white grid place-items-center text-lg" aria-label={'WhatsApp ' + e.name}>💬</motion.a>
+            : <button className="h-12 px-4 rounded-2xl border border-stone-200 text-stone-700 text-[14px] font-medium" onClick={ev => { ev.stopPropagation(); onOpen() }}>Details</button>}
         </div>
       </div>
-    </article>
+    </motion.article>
   )
 }
-function Tag({ children, tone }: { children: React.ReactNode; tone?: string }) { return <span className={'rounded-full px-2.5 py-1 ' + (tone || 'bg-stone-100 text-stone-600')}>{children}</span> }
 
 function Sheet({ e, status, onStatus, onClose, onCopy }: { e: Entry; status: Status; onStatus: (v: Status) => void; onClose: () => void; onCopy: () => void }) {
+  const controls = useDragControls()
+  const tel = e.mobile || e.phone
+  const onEnd = (_: unknown, info: PanInfo) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose() }
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center md:justify-center" role="dialog" aria-modal="true" aria-label={e.name}>
-      <div className="absolute inset-0 bg-black/50 fade" onClick={onClose} />
-      <div className="sheet relative w-full md:max-w-2xl max-h-[92vh] md:max-h-[88vh] overflow-y-auto overscroll-contain bg-paper rounded-t-[28px] md:rounded-[28px] shadow-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="sticky top-0 z-10 flex items-center justify-between px-4 pt-3 pb-2 bg-paper/95 backdrop-blur">
-          <div className="mx-auto md:hidden absolute left-1/2 -translate-x-1/2 top-2 w-10 h-1.5 rounded-full bg-stone-300" />
-          <span className="text-xs text-stone-500 mt-2">#{e.order} priority</span>
-          <button onClick={onClose} aria-label="Close" className="w-10 h-10 rounded-full bg-white border border-stone-200 text-xl mt-1">×</button>
+      <motion.div className="absolute inset-0 bg-black/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div drag="y" dragControls={controls} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} onDragEnd={onEnd}
+        initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={spring}
+        className="relative w-full md:max-w-2xl max-h-[93vh] md:max-h-[88vh] flex flex-col bg-bone rounded-t-[30px] md:rounded-[30px] shadow-2xl overflow-hidden">
+        <div onPointerDown={ev => controls.start(ev)} className="touch-none cursor-grab active:cursor-grabbing shrink-0 pt-2.5 pb-2 px-4 flex items-center justify-between">
+          <span className="w-11" />
+          <span className="w-10 h-1.5 rounded-full bg-stone-300" aria-hidden />
+          <button onClick={onClose} aria-label="Close" className="w-11 h-11 rounded-full bg-white border border-stone-200 text-xl grid place-items-center">×</button>
         </div>
-        {e.imgs.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 snap-x">
-            {e.imgs.map(s => <img key={s} src={s} alt={e.name + ' photo'} loading="lazy" className="snap-center shrink-0 w-[88%] md:w-[70%] aspect-[16/10] object-cover rounded-2xl" />)}
+        <div className="overflow-y-auto overscroll-contain flex-1">
+          {e.imgs.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4">
+              {e.imgs.map(s => <img key={s} src={s} alt={e.name + ' photo'} className="snap-center shrink-0 w-[90%] md:w-[72%] aspect-[4/3] object-cover rounded-3xl" />)}
+            </div>
+          )}
+          <div className="p-5 space-y-5">
+            <div>
+              <div className="flex flex-wrap gap-1.5"><Tag tone="bg-ink text-bone">#{e.order} priority</Tag>{isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}<Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
+                {e.window === 'full' && <Tag tone="bg-sage text-emerald-800">Open 1–10 PM</Tag>}{e.window === 'partial' && <Tag tone="bg-amber-50 text-amber-800">{e.windowNote}</Tag>}</div>
+              <h2 className="mt-3 font-serif text-[30px] leading-tight tracking-tight">{e.name}</h2>
+              <div className="mt-2 text-[17px] font-semibold">{e.price}</div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+                <div className="rounded-2xl bg-white p-3"><dt className="text-stone-400">Distance</dt><dd className="font-medium">{e.km !== undefined ? '≈ ' + e.km + ' km (estimate)' : 'Not estimated'}</dd></div>
+                <div className="rounded-2xl bg-white p-3"><dt className="text-stone-400">Hours</dt><dd className="font-medium">{e.hours}</dd></div>
+              </dl>
+            </div>
+            {e.flag && <div className="rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-[14px] p-3.5 leading-relaxed">⚠ {e.flag}</div>}
+            {isArtist(e) && e.pnum === undefined && <div className="rounded-2xl bg-blush text-clay text-[14px] p-3.5">Rates aren't published. Inquire via their site, Instagram or agency.</div>}
+            <p className="text-[15px] text-stone-700 leading-7">{e.what}</p>
+            <div className="rounded-3xl bg-white border border-stone-200/80 p-4">
+              <div className="text-[11px] tracking-widest font-semibold text-stone-400 mb-1.5">READY MESSAGE · TAGLISH</div>
+              <p className="text-[15.5px] leading-7 select-text">{e.msg}</p>
+            </div>
+            <div>
+              <div className="text-[11px] tracking-widest font-semibold text-stone-400 mb-2">ALL WAYS TO REACH</div>
+              <div className="grid grid-cols-2 gap-2">
+                {links(e).map(l => <motion.a whileTap={{ scale: 0.95 }} key={l.label} href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer"
+                  className="min-h-12 rounded-2xl flex items-center justify-center gap-2 text-[14.5px] font-medium bg-white border border-stone-200 px-2 text-center"><span aria-hidden>{l.icon}</span>{l.label}</motion.a>)}
+              </div>
+              {!(e.phone || e.mobile || e.email) && <p className="mt-2 text-[13px] text-stone-500">No phone or email published: use the website or Instagram.</p>}
+            </div>
+            <div>
+              <div className="text-[11px] tracking-widest font-semibold text-stone-400 mb-2">STATUS · SAVED ON THIS DEVICE</div>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar snap-row">{STATUSES.map(s => <Chip key={s} on={status === s} onClick={() => onStatus(s)}><span className={'w-2 h-2 rounded-full ' + statusDot[s]} />{s}</Chip>)}</div>
+            </div>
+            <p className="text-[12px] text-stone-400 break-words pb-2">Source: {e.src}</p>
           </div>
-        )}
-        <div className="p-4 pt-3 space-y-4">
-          <div>
-            <div className="flex flex-wrap gap-1.5 text-[11px] font-medium"><Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
-              {e.window === 'full' && <Tag tone="bg-emerald-50 text-emerald-700">Open 1–10 PM</Tag>}{e.window === 'partial' && <Tag tone="bg-amber-50 text-amber-800">{e.windowNote}</Tag>}</div>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight">{e.name}</h2>
-            <div className="mt-1 font-medium">{e.price}</div>
-            <div className="text-sm text-stone-500">{e.km !== undefined ? '≈ ' + e.km + ' km from St. Luke\'s BGC (estimate)' : 'Distance not estimated'} · Hours: {e.hours}</div>
-          </div>
-          {e.flag && <div className="rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3">⚠ {e.flag}</div>}
-          <p className="text-[15px] text-stone-700 leading-6">{e.what}</p>
-
-          <div className="rounded-2xl bg-white border border-stone-200 p-3">
-            <div className="text-xs font-semibold text-stone-500 mb-1">READY MESSAGE (Taglish)</div>
-            <p className="text-[15px] leading-6 select-text">{e.msg}</p>
-          </div>
-          <button onClick={onCopy} className="w-full h-14 rounded-2xl bg-ink text-white text-lg font-semibold active:scale-[.98] transition">📋 Copy message</button>
-
-          <div className="grid grid-cols-2 gap-2">
-            {links(e).map(l => <a key={l.label} href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer"
-              className={'h-12 rounded-2xl flex items-center justify-center gap-2 text-[15px] font-medium active:scale-95 transition ' + (l.main ? 'bg-accent text-white' : 'bg-white border border-stone-200')}><span>{l.icon}</span>{l.label}</a>)}
-          </div>
-          {!(e.phone || e.mobile || e.email) && <p className="text-sm text-stone-500">No phone or email published: use the website or Instagram.</p>}
-
-          <div>
-            <div className="text-xs font-semibold text-stone-500 mb-2">STATUS (saved on this device)</div>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">{STATUSES.map(s => <Chip key={s} on={status === s} onClick={() => onStatus(s)}>{s}</Chip>)}</div>
-          </div>
-          <p className="text-xs text-stone-500 break-words">Source: {e.src}</p>
         </div>
-      </div>
+        <div className="shrink-0 border-t border-stone-200/80 bg-bone/95 backdrop-blur px-3 pt-3 grid grid-cols-3 gap-2" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
+          {tel ? <motion.a whileTap={{ scale: 0.95 }} href={'tel:' + tel} className="h-12 rounded-2xl bg-white border border-stone-200 grid place-items-center font-semibold text-[15px]">📞 Call</motion.a> : <span className="h-12 rounded-2xl bg-stone-100 text-stone-400 grid place-items-center text-[13px]">No phone</span>}
+          {e.mobile ? <motion.a whileTap={{ scale: 0.95 }} href={waHref(e)} target="_blank" rel="noopener noreferrer" className="h-12 rounded-2xl bg-[#25d366] text-white grid place-items-center font-semibold text-[15px]">WhatsApp</motion.a>
+            : e.ig ? <motion.a whileTap={{ scale: 0.95 }} href={'https://instagram.com/' + e.ig} target="_blank" rel="noopener noreferrer" className="h-12 rounded-2xl bg-white border border-stone-200 grid place-items-center font-semibold text-[15px]">Instagram</motion.a>
+            : e.web ? <motion.a whileTap={{ scale: 0.95 }} href={e.web} target="_blank" rel="noopener noreferrer" className="h-12 rounded-2xl bg-white border border-stone-200 grid place-items-center font-semibold text-[15px]">Website</motion.a>
+            : <span className="h-12 rounded-2xl bg-stone-100 text-stone-400 grid place-items-center text-[13px]">No chat</span>}
+          <motion.button whileTap={{ scale: 0.95 }} onClick={onCopy} className="h-12 rounded-2xl bg-ink text-bone font-semibold text-[15px]">Copy</motion.button>
+        </div>
+      </motion.div>
     </div>
   )
 }
@@ -282,33 +359,33 @@ function Sheet({ e, status, onStatus, onClose, onCopy }: { e: Entry; status: Sta
 function Chart({ onPick }: { onPick: (e: Entry) => void }) {
   const pts = DATA.filter(e => e.pnum !== undefined && e.km !== undefined && (e.kind === 'All-in' || e.kind === 'Rental'))
   const [hot, setHot] = useState<Entry | null>(null)
-  const W = 640, H = 340, L = 56, R = 16, T = 16, B = 44
+  const W = 640, H = 340, L = 52, R = 16, T = 16, B = 44
   const x0 = 4, x1 = 10, y1 = 20000
   const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (W - L - R)
   const Y = (v: number) => H - B - (v / y1) * (H - T - B)
   const seen: Record<string, number> = {}
   const placed = pts.map(e => { const k = e.km + ':' + e.pnum; const n = seen[k] = (seen[k] ?? -1) + 1; return { e, cx: X(e.km!) + n * 13, cy: Y(e.pnum!) } })
   return (
-    <section className="mt-12">
-      <h2 className="text-xl font-semibold tracking-tight">Price vs distance</h2>
-      <p className="text-sm text-stone-500">Published price for a 3–4 hr block against estimated km from St. Luke's BGC. Lower-left is cheap and close. Dots at identical values are nudged apart. Tap a dot.</p>
-      <div className="mt-3 rounded-3xl bg-white border border-stone-200 p-3">
+    <section className="mt-14">
+      <h2 className="font-serif text-2xl sm:text-3xl">Price vs distance</h2>
+      <p className="text-[14px] text-stone-500 mt-1 max-w-2xl">Published price for 3–4 hrs against estimated km from St. Luke's BGC. Bottom-left is cheap and close. Dots with identical values are nudged apart. Tap a dot.</p>
+      <div className="mt-4 rounded-[28px] bg-white border border-stone-200/70 p-3 sm:p-5">
         <svg viewBox={'0 0 ' + W + ' ' + H} className="w-full h-auto" role="img" aria-label="Scatter chart of price versus distance">
-          {[0, 5000, 10000, 15000, 20000].map(v => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#eee" /><text x={L - 8} y={Y(v) + 4} textAnchor="end" fontSize="11" fill="#999">{v ? v / 1000 + 'k' : '0'}</text></g>)}
-          {[4, 5, 6, 7, 8, 9, 10].map(v => <g key={v}><line x1={X(v)} x2={X(v)} y1={T} y2={H - B} stroke="#f3f3f3" /><text x={X(v)} y={H - B + 18} textAnchor="middle" fontSize="11" fill="#999">{v}</text></g>)}
-          <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" fontSize="12" fill="#777">km from St. Luke's BGC (est.)</text>
-          <text x={14} y={H / 2} fontSize="12" fill="#777" transform={'rotate(-90 14 ' + H / 2 + ')'} textAnchor="middle">₱ per 3–4 hrs</text>
+          <rect x={L} y={Y(10000)} width={X(7) - L} height={H - B - Y(10000)} fill="#e3eadf" opacity=".6" rx="8" />
+          {[0, 5000, 10000, 15000, 20000].map(v => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#efe9e2" /><text x={L - 8} y={Y(v) + 4} textAnchor="end" fontSize="11" fill="#a8a29e">{v ? '₱' + v / 1000 + 'k' : '0'}</text></g>)}
+          {[4, 5, 6, 7, 8, 9, 10].map(v => <text key={v} x={X(v)} y={H - B + 18} textAnchor="middle" fontSize="11" fill="#a8a29e">{v}</text>)}
+          <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" fontSize="12" fill="#78716c">km from St. Luke's BGC (est.)</text>
           {placed.map(({ e, cx, cy }) => (
             <g key={e.id} onClick={() => setHot(e)} className="cursor-pointer" role="button" tabIndex={0} aria-label={short(e.name)} onKeyDown={k => { if (k.key === 'Enter') setHot(e) }}>
-              <circle cx={cx} cy={cy} r={16} fill="transparent" />
-              <circle cx={cx} cy={cy} r={hot?.id === e.id ? 9 : 7} fill={e.kind === 'All-in' ? '#e5484d' : '#14110f'} fillOpacity=".85" stroke="#fff" strokeWidth="2" />
+              <circle cx={cx} cy={cy} r={18} fill="transparent" />
+              <circle cx={cx} cy={cy} r={hot?.id === e.id ? 10 : 7} fill={e.kind === 'All-in' ? '#a5533a' : '#1d1a17'} fillOpacity=".88" stroke="#fff" strokeWidth="2.5" style={{ transition: 'r .2s' }} />
             </g>
           ))}
         </svg>
-        <div className="flex gap-4 text-xs text-stone-500 px-2"><span><b className="text-accent">●</b> All-in</span><span><b>●</b> Rental only</span></div>
-        <div className="mt-2 min-h-[56px] rounded-2xl bg-stone-50 p-3 flex items-center justify-between gap-3">
-          {hot ? <><div className="min-w-0"><div className="font-semibold truncate">{short(hot.name)}</div><div className="text-xs text-stone-500">≈ {hot.km} km · {hot.price}</div></div><button onClick={() => onPick(hot)} className="h-10 px-4 rounded-full bg-ink text-white text-sm shrink-0">Open</button></>
-            : <span className="text-sm text-stone-400">Tap a dot to see the studio.</span>}
+        <div className="flex gap-4 text-[12px] text-stone-500 px-2"><span><b className="text-clay">●</b> All-in</span><span><b>●</b> Rental only</span><span className="ml-auto">Green zone: ≤ ₱10k, ≤ 7 km</span></div>
+        <div className="mt-3 min-h-14 rounded-2xl bg-bone p-3 flex items-center justify-between gap-3">
+          {hot ? <><div className="min-w-0"><div className="font-semibold truncate">{short(hot.name)}</div><div className="text-[12px] text-stone-500 truncate">≈ {hot.km} km · {hot.price}</div></div><button onClick={() => onPick(hot)} className="h-11 px-5 rounded-full bg-ink text-bone text-sm shrink-0">Open</button></>
+            : <span className="text-[14px] text-stone-400">Tap a dot to see the place.</span>}
         </div>
       </div>
     </section>
@@ -323,17 +400,17 @@ function NextTime() {
     { n: 4, t: 'Instagram + Facebook', d: 'Instagram professional account and a Facebook Page, DMs through Meta Business Suite.', fee: 'Manual DMs in Business Suite are normally free. Automation may need extra setup. Confirm first.' },
   ]
   return (
-    <section className="mt-12">
-      <h2 className="text-xl font-semibold tracking-tight">Next time: automated sending</h2>
-      <p className="text-sm text-stone-500">Today you copy and tap. Next time these could send for you. None of this is connected, and each step needs Berna's one-tap OK before anything is set up.</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <section className="mt-14">
+      <h2 className="font-serif text-2xl sm:text-3xl">Next time: automated sending</h2>
+      <p className="text-[14px] text-stone-500 mt-1 max-w-2xl">Today you copy and tap. Next time these could send for you. None of it is connected, and each step needs Berna's one-tap OK first.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(s => (
-          <div key={s.n} className="rounded-3xl bg-white border border-stone-200 p-4 flex flex-col gap-2">
-            <div className="text-accent font-semibold">Step {s.n}</div>
+          <div key={s.n} className="rounded-[24px] bg-white/80 border border-stone-200/70 p-5 flex flex-col gap-2">
+            <div className="font-serif text-3xl text-clay leading-none">{s.n}</div>
             <div className="font-semibold">{s.t}</div>
-            <div className="text-sm text-stone-600">{s.d}</div>
-            <div className="text-xs rounded-xl bg-amber-50 text-amber-900 p-2">💸 {s.fee}</div>
-            <div className="mt-auto text-xs font-medium text-accent">Needs Berna's one-tap OK</div>
+            <div className="text-[14px] text-stone-600 leading-relaxed">{s.d}</div>
+            <div className="text-[12px] rounded-xl bg-amber-50 text-amber-900 p-2.5 leading-snug">💸 {s.fee}</div>
+            <div className="mt-auto pt-1 text-[12px] font-semibold text-clay">Needs Berna's one-tap OK</div>
           </div>
         ))}
       </div>
