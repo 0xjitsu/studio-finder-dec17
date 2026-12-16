@@ -51,7 +51,7 @@ async function copyText(t: string): Promise<boolean> {
   try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true } } catch { /* fallback */ }
   return copySync(t)
 }
-type Chan = 'wa' | 'sms' | 'viber' | 'viberchat' | 'email' | 'ig' | 'fb' | 'web' | 'call'
+type Chan = 'wa' | 'waapp' | 'gmail' | 'mailapp' | 'sms' | 'viber' | 'viberchat' | 'email' | 'ig' | 'fb' | 'web' | 'call'
 interface Act { ch: Chan; label: string; hint: string; icon: string; href: string; prefill: boolean; external: boolean }
 const SUBJECT = 'Studio inquiry – Thu 17 Dec shoot'
 function fbId(fb?: string): string {
@@ -59,9 +59,47 @@ function fbId(fb?: string): string {
   const m = fb.match(/(?:facebook\.com|fb\.com)\/(?:profile\.php\?id=)?([^/?#]+)/i)
   return m ? m[1] : (/^[\w.]+$/.test(fb) ? fb : '')
 }
+// Desktop = laptop/desktop browser (Mac counts). Touch-first phones/tablets stay on v3 links.
+function detectDesktop(): boolean {
+  if (typeof window === 'undefined') return false
+  const ua = navigator.userAgent
+  const mobileUA = /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(ua) || (/iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))
+  const fine = window.matchMedia('(pointer: fine)').matches
+  return !mobileUA && fine && window.innerWidth >= 768
+}
+const useDesktop = (): boolean => {
+  const [d, setD] = useState(detectDesktop)
+  useEffect(() => {
+    const f = () => setD(detectDesktop())
+    window.addEventListener('resize', f)
+    const mq = window.matchMedia('(pointer: fine)'); mq.addEventListener?.('change', f)
+    return () => { window.removeEventListener('resize', f); mq.removeEventListener?.('change', f) }
+  }, [])
+  return d
+}
+let DESKTOP = false
 function actions(e: Entry): Act[] {
   const a: Act[] = []
   const m = e.mobile
+  const D = DESKTOP
+  const isMac = typeof navigator !== 'undefined' && /Macintosh|Mac OS X/.test(navigator.userAgent)
+  if (D) {
+    if (m) a.push({ ch: 'wa', label: 'WhatsApp Web', hint: 'Opens WhatsApp Web in a new tab, message typed', icon: '💬', href: 'https://web.whatsapp.com/send?phone=' + digits(m) + '&text=' + enc(e.msg), prefill: true, external: true })
+    if (m) a.push({ ch: 'waapp', label: 'WhatsApp app', hint: 'Opens the WhatsApp desktop app, message typed', icon: '💬', href: 'whatsapp://send?phone=' + digits(m) + '&text=' + enc(e.msg), prefill: true, external: false })
+    if (e.email) a.push({ ch: 'gmail', label: 'Gmail', hint: 'Opens Gmail compose in a new tab, subject + message filled', icon: '📧', href: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + enc(e.email) + '&su=' + enc(SUBJECT) + '&body=' + enc(e.msg), prefill: true, external: true })
+    if (e.email) a.push({ ch: 'mailapp', label: 'Mail app', hint: 'Opens your default mail app, filled in', icon: '✉️', href: 'mailto:' + e.email + '?subject=' + enc(SUBJECT) + '&body=' + enc(e.msg), prefill: true, external: false })
+    if (m && isMac) a.push({ ch: 'sms', label: 'iMessage / SMS', hint: 'Opens Messages on this Mac, message typed', icon: '💬', href: 'sms:' + m + '?&body=' + enc(e.msg), prefill: true, external: false })
+    if (e.ig) a.push({ ch: 'ig', label: 'Instagram DM', hint: 'Message copied; opens the DM in a new tab, paste it', icon: '📷', href: 'https://ig.me/m/' + e.ig, prefill: false, external: true })
+    const fbD = fbId(e.fb)
+    if (fbD) a.push({ ch: 'fb', label: 'Messenger', hint: 'Message copied; paste it in Messenger', icon: '👍', href: 'https://m.me/' + fbD, prefill: false, external: true })
+    if (e.web) a.push({ ch: 'web', label: isArtist(e) ? 'Site / agency' : 'Website / booking', hint: 'Message copied; opens in a new tab', icon: '🔗', href: e.web, prefill: false, external: true })
+    a.push({ ch: 'viber', label: 'Viber desktop', hint: 'Needs the Viber desktop app; opens with text, pick the contact', icon: '🟣', href: 'viber://forward?text=' + enc(e.msg), prefill: true, external: false })
+    if (m) a.push({ ch: 'viberchat', label: 'Viber desktop: open chat', hint: 'Needs the Viber desktop app; paste the copied message', icon: '🟣', href: 'viber://chat?number=%2B' + digits(m), prefill: false, external: false })
+    const telD = m || e.phone
+    if (telD && isMac) a.push({ ch: 'call', label: 'Call (Mac)', hint: 'Calls via iPhone/FaceTime if linked; message copied', icon: '📞', href: 'tel:' + telD, prefill: false, external: false })
+    return a
+  }
+  a.length = 0
   if (m) a.push({ ch: 'wa', label: 'WhatsApp', hint: 'Opens chat with message ready', icon: '💬', href: 'https://wa.me/' + digits(m) + '?text=' + enc(e.msg), prefill: true, external: true })
   if (m) a.push({ ch: 'sms', label: 'SMS / iMessage', hint: 'Opens text with message ready', icon: '✉️', href: 'sms:' + m + '?&body=' + enc(e.msg), prefill: true, external: false })
   if (e.email) a.push({ ch: 'email', label: 'Email', hint: 'Opens email with subject + message', icon: '📧', href: 'mailto:' + e.email + '?subject=' + enc(SUBJECT) + '&body=' + enc(e.msg), prefill: true, external: false })
@@ -76,12 +114,14 @@ function actions(e: Entry): Act[] {
   if (e.phone && m && e.phone !== m) a.push({ ch: 'call', label: 'Call 1st number', hint: 'Message copied for follow-up text', icon: '📞', href: 'tel:' + e.phone, prefill: false, external: false })
   return a
 }
-const bestAct = (e: Entry): Act => { const a = actions(e); return a.find(x => x.ch === 'wa') || a.find(x => x.ch === 'sms') || a.find(x => x.ch === 'email') || a.find(x => x.ch === 'ig') || a.find(x => x.ch === 'fb') || a.find(x => x.ch === 'web') || a.find(x => x.ch === 'viber')! }
+const bestAct = (e: Entry): Act => { const a = actions(e); if (DESKTOP) { return a.find(x => x.ch === 'wa') || a.find(x => x.ch === 'gmail') || a.find(x => x.ch === 'ig') || a.find(x => x.ch === 'fb') || a.find(x => x.ch === 'web') || a[0] } return a.find(x => x.ch === 'wa') || a.find(x => x.ch === 'sms') || a.find(x => x.ch === 'email') || a.find(x => x.ch === 'ig') || a.find(x => x.ch === 'fb') || a.find(x => x.ch === 'web') || a.find(x => x.ch === 'viber')! }
 type Send = (e: Entry, a: Act) => void
 function goAct(e: Entry, a: Act, flash: (m: string) => void) {
   const ok = copySync(e.msg)
   flash(a.prefill ? (ok ? 'Opened with message ready · also copied' : 'Opened with message ready') : (ok ? 'Message copied — paste & send' : 'Could not copy: long-press the message to copy'))
-  if (a.external) { const w = window.open(a.href, '_blank', 'noopener'); if (!w) window.location.href = a.href } else window.location.href = a.href
+  if (a.external) { const w = window.open(a.href, '_blank'); if (w) { try { w.opener = null } catch { /* ignore */ } } else window.open(a.href, '_blank', 'noopener') }
+  else if (DESKTOP) { const l = document.createElement('a'); l.href = a.href; l.style.display = 'none'; document.body.appendChild(l); l.click(); window.setTimeout(() => l.remove(), 500) }
+  else window.location.href = a.href
 }
 const actTone = (a: Act) => a.ch === 'wa' ? 'bg-[#25d366] text-white' : a.ch === 'ig' ? 'bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white' : a.ch === 'viber' || a.ch === 'viberchat' ? 'bg-[#7360f2] text-white' : a.prefill ? 'bg-clay text-white' : 'bg-white text-ink border border-stone-200'
 
@@ -99,6 +139,8 @@ function Chip({ on, children, onClick, count }: { on?: boolean; children: React.
 function Tag({ children, tone }: { children: React.ReactNode; tone?: string }) { return <span className={'rounded-full px-2.5 py-1 text-[11.5px] font-medium ' + (tone || 'bg-stone-100 text-stone-600')}>{children}</span> }
 
 export default function App() {
+  const desktop = useDesktop()
+  DESKTOP = desktop
   const [q, setQ] = useState('')
   const [preset, setPreset] = useState<string[]>([])
   const [areas, setAreas] = useState<string[]>([])
@@ -115,7 +157,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(status)) } catch { /* ignore */ } }, [status])
   useEffect(() => { const f = () => setScrolled(window.scrollY > 24); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   const st = (id: string): Status => status[id] || 'To contact'
-  const setSt = (id: string, v: Status) => setStatus(s => ({ ...s, [id]: v }))
+  const setSt = (id: string, v: Status) => setStatus(s => { const n = { ...s, [id]: v }; try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* ignore */ } return n })
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2600) }
   const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Copied ✓  Paste it to ' + short(e.name) : 'Could not copy: long-press the message instead') }
 
@@ -285,8 +327,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 function Card({ e, i, status, onOpen, onCopy, onSend }: { e: Entry; i: number; status: Status; onOpen: () => void; onCopy: () => void; onSend: Send }) {
+  const desktop = useDesktop(); DESKTOP = desktop
   const best = bestAct(e)
-  const quick = actions(e).filter(a => a.ch !== 'call' && a.ch !== best.ch && a.ch !== 'viberchat').slice(0, 4)
+  const quick = actions(e).filter(a => a.ch !== 'call' && a !== best && !((a.ch === 'viberchat' || a.ch === 'viber') && !desktop) && !(desktop && a.ch === 'viberchat')).slice(0, desktop ? 6 : 4)
   return (
     <motion.article layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: Math.min(i, 9) * 0.035, ease: [0.2, 0.8, 0.2, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
       onClick={onOpen} className="group cursor-pointer overflow-hidden rounded-[26px] bg-white border border-stone-200/70 shadow-[0_1px_2px_rgba(0,0,0,.04)] hover:shadow-[0_18px_40px_-18px_rgba(60,40,20,.35)] transition-shadow flex flex-col">
@@ -330,6 +373,7 @@ function Card({ e, i, status, onOpen, onCopy, onSend }: { e: Entry; i: number; s
 }
 
 function Sheet({ e, status, onStatus, onClose, onCopy, onSend }: { e: Entry; status: Status; onStatus: (v: Status) => void; onClose: () => void; onCopy: () => void; onSend: Send }) {
+  const desktop = useDesktop(); DESKTOP = desktop
   const best = bestAct(e)
   const controls = useDragControls()
   const tel = e.mobile || e.phone
@@ -390,7 +434,7 @@ function Sheet({ e, status, onStatus, onClose, onCopy, onSend }: { e: Entry; sta
           </div>
         </div>
         <div className="shrink-0 border-t border-stone-200/80 bg-bone/95 backdrop-blur px-3 pt-3 flex gap-2" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
-          {tel ? <motion.button whileTap={{ scale: 0.95 }} onClick={() => onSend(e, actions(e).find(a => a.ch === 'call')!)} className="h-12 px-4 rounded-2xl bg-white border border-stone-200 font-semibold text-[15px]">📞 Call</motion.button> : null}
+          {tel && !(desktop && !/Macintosh|Mac OS X/.test(navigator.userAgent)) ? <motion.button whileTap={{ scale: 0.95 }} onClick={() => onSend(e, actions(e).find(a => a.ch === 'call')!)} className="h-12 px-4 rounded-2xl bg-white border border-stone-200 font-semibold text-[15px]">📞 Call</motion.button> : null}
           <motion.button whileTap={{ scale: 0.96 }} onClick={() => onSend(e, best)} className={'h-12 flex-1 min-w-0 rounded-2xl font-semibold text-[15px] px-3 truncate ' + actTone(best)}><span aria-hidden>{best.icon}</span> Send via {best.label}</motion.button>
           <motion.button whileTap={{ scale: 0.95 }} onClick={onCopy} className="h-12 px-4 rounded-2xl bg-ink text-bone font-semibold text-[15px]">Copy</motion.button>
         </div>
