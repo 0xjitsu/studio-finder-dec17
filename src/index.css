@@ -80,8 +80,8 @@ html[data-palette="slate"][data-theme="light"] {
   --st-notfit: #eea78c;
   --wa: #009465;
   --wa-text: #111314;
-  --hmua-tint: #f9c1ce;
-  --hmua-ink: var(--text);
+  --hmua-tint: rgba(249,193,206,.13); /* Hermosa Pink, combo 273 */
+  --hmua-ink: #f9c1ce;
 }
 [data-theme="light"] {
   --st-tocontact: #70727c;
@@ -92,8 +92,8 @@ html[data-palette="slate"][data-theme="light"] {
   --st-notfit: #a62c37;
   --wa: #437742;
   --wa-text: #fbf7f0;
-  --hmua-tint: #7d133a;
-  --hmua-ink: #fbf7f0;
+  --hmua-tint: rgba(125,19,58,.08); /* Pansy Purple, combo 273 */
+  --hmua-ink: #7d133a;
 }
 
 @theme {
