@@ -9,6 +9,11 @@ const AREAS = ['BGC', 'Makati', 'Pasig', 'Other']
 // Area buckets for the chips: BGC / Makati / Pasig by the entry's area; everything else (Pasay, "Any" = travels to you) is Other.
 const areaOf = (e: Entry) => (e.area === 'BGC' || e.area === 'Makati' || e.area === 'Pasig') ? e.area : 'Other'
 const isBespoke = (e: Entry) => (e.tags || []).includes('all-in-bespoke')
+// HMUA (hair & makeup): entry.hmua is 'included' | 'addon' | 'none' | 'unknown' (missing = unknown, badge hidden).
+const hmuaOf = (e: Entry): 'included' | 'addon' | 'none' | 'unknown' => { const h = String(e.hmua ?? '').toLowerCase().trim(); if (/^(included|yes|incl)/.test(h) || h === 'true') return 'included'; if (/^(add|extra|optional|paid)/.test(h)) return 'addon'; if (/^(none|no)$/.test(h) || h === 'false') return 'none'; return 'unknown' }
+const hmuaLabel = (e: Entry) => { const h = hmuaOf(e); if (h === 'included') return '💄 HMUA included'; if (h === 'addon') return '💄 HMUA add-on' + (e.hmua_price !== undefined && e.hmua_price !== null && e.hmua_price !== '' ? ' ' + (typeof e.hmua_price === 'number' ? fmt(e.hmua_price) : String(e.hmua_price)) : ''); if (h === 'none') return 'No HMUA'; return '' }
+const hmuaTone = (e: Entry) => hmuaOf(e) === 'included' ? 'bg-pink-50 text-pink-700' : hmuaOf(e) === 'addon' ? 'bg-amber-50 text-amber-800' : 'bg-stone-100 text-stone-500'
+function HmuaBadge({ e }: { e: Entry }) { const l = hmuaLabel(e); return l ? <span data-hmua={hmuaOf(e)} title={e.hmua_note || undefined}><Tag tone={hmuaTone(e)}>{l}</Tag></span> : null }
 const kmLabel = (e: Entry) => e.km !== undefined && e.km !== null ? '≈ ' + e.km + ' km' : '— km'
 const ARTIST_IDS = new Set(DATA.filter(e => (e.kind === 'Photographer' && (e.tier === 'Artist' || e.tier === 'Premium')) || (e.tier === 'Artist' && e.kind !== 'Photographer')).map(e => e.id))
 const isArtist = (e: Entry) => ARTIST_IDS.has(e.id)
@@ -25,6 +30,7 @@ const PRESETS: Preset[] = [
   { id: 'artist', label: 'Artist-led', icon: '🎨', test: isArtist },
   { id: 'bgc', label: 'Near BGC', icon: '📍', test: e => e.area === 'BGC' || (e.km !== undefined && e.km <= 6) },
   { id: 'bespoke', label: 'All-in bespoke', icon: '💎', test: isBespoke },
+  { id: 'hmua', label: 'HMUA included', icon: '💄', test: e => hmuaOf(e) === 'included' },
   { id: 'late', label: 'Open late', icon: '🌙', test: e => e.window === 'full' },
   { id: 'wa', label: 'Has WhatsApp', icon: '💬', test: e => !!e.mobile },
 ]
@@ -559,7 +565,9 @@ function Card({ e, i, status, pipe, onOpen, onCopy, onSend }: { e: Entry; i: num
         <div className="flex flex-wrap gap-1.5">
           {isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}
           {isBespoke(e) && <Tag tone="bg-violet-50 text-violet-700">💎 All-in bespoke</Tag>}
+          <HmuaBadge e={e} />
           <Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag>
+          {e.hmua_note && hmuaOf(e) !== 'unknown' && <p className="basis-full text-[12px] text-stone-500 leading-snug line-clamp-2" data-hmuanote={e.id}>💄 {e.hmua_note}</p>}
           {e.window === 'full' && <Tag tone="bg-sage text-emerald-800">Open 1–10 PM</Tag>}
           {e.window === 'partial' && <Tag tone="bg-amber-50 text-amber-800">{e.windowNote}</Tag>}
           {e.id === 'jb' && <Tag tone="bg-rose-50 text-rose-700">⚠ Numbers unverified</Tag>}
@@ -610,7 +618,7 @@ function ListRow({ e, i, status, pipe, onOpen, onSend }: { e: Entry; i: number; 
         <span className={'w-2.5 h-2.5 rounded-full shrink-0 ' + statusDot[status]} aria-hidden />
         <button onClick={onOpen} className="flex-1 min-w-0 text-left">
           <div className="truncate font-semibold text-[15px]"><span className="text-stone-400 tabular-nums mr-1.5">{e.order}</span>{short(e.name)}</div>
-          <div className="truncate text-[12px] text-stone-500">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area} · {kmLabel(e)} · <span className="font-medium text-stone-600">{status}</span>{pipe.note(e.id) ? ' · 📝 ' + pipe.note(e.id) : ''}</div>
+          <div className="truncate text-[12px] text-stone-500">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area} · {kmLabel(e)}{hmuaLabel(e) ? ' · ' + hmuaLabel(e).replace('💄 ', '') : ''} · <span className="font-medium text-stone-600">{status}</span>{pipe.note(e.id) ? ' · 📝 ' + pipe.note(e.id) : ''}</div>
         </button>
         <AnimatePresence>{pipe.justSaved(e.id) && <motion.span key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[11.5px] text-emerald-600 font-semibold shrink-0" data-savedtick={e.id}>✓</motion.span>}</AnimatePresence>
         {status === 'To contact' && <motion.button whileTap={{ scale: 0.94 }} onClick={() => onSend(e, best)} title={best.hint} aria-label={'Send via ' + best.label + ' to ' + e.name} className={'shrink-0 h-10 px-3 rounded-full text-[13px] font-semibold ' + actTone(best)}><span aria-hidden>{best.icon}</span> Send</motion.button>}
@@ -687,7 +695,7 @@ function Sheet({ e, status, pipe, onClose, onCopy, onSend }: { e: Entry; status:
           )}
           <div className="p-5 space-y-5">
             <div>
-              <div className="flex flex-wrap gap-1.5"><Tag tone="bg-ink text-bone">#{e.order} priority</Tag>{isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}{isBespoke(e) && <Tag tone="bg-violet-50 text-violet-700">💎 All-in bespoke</Tag>}<Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
+              <div className="flex flex-wrap gap-1.5"><Tag tone="bg-ink text-bone">#{e.order} priority</Tag>{isArtist(e) && <Tag tone="bg-blush text-clay">🎨 Artist-led</Tag>}{isBespoke(e) && <Tag tone="bg-violet-50 text-violet-700">💎 All-in bespoke</Tag>}<HmuaBadge e={e} /><Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
                 {e.window === 'full' && <Tag tone="bg-sage text-emerald-800">Open 1–10 PM</Tag>}{e.window === 'partial' && <Tag tone="bg-amber-50 text-amber-800">{e.windowNote}</Tag>}</div>
               <h2 className="mt-3 font-serif text-[30px] leading-tight tracking-tight">{e.name}</h2>
               <div className="mt-2 text-[17px] font-semibold">{e.price}</div>
@@ -696,6 +704,7 @@ function Sheet({ e, status, pipe, onClose, onCopy, onSend }: { e: Entry; status:
                 <div className="rounded-2xl bg-white p-3"><dt className="text-stone-400">Hours</dt><dd className="font-medium">{e.hours}</dd></div>
               </dl>
             </div>
+            {e.hmua_note && <div className="rounded-2xl bg-pink-50/70 border border-pink-100 text-[14px] p-3.5 leading-relaxed" data-hmuanote-sheet={e.id}><div className="text-[11px] tracking-widest font-semibold text-pink-700 mb-1">HAIR &amp; MAKEUP (HMUA){hmuaLabel(e) ? ' · ' + hmuaLabel(e).replace('💄 ', '').toUpperCase() : ' · NOT CONFIRMED'}</div><div className="text-stone-700">{e.hmua_note}</div>{e.hmua_src && <a href={e.hmua_src} target="_blank" rel="noopener noreferrer" className="text-[12px] text-clay underline break-all">Source</a>}</div>}
             {e.flag && <div className="rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-[14px] p-3.5 leading-relaxed">⚠ {e.flag}</div>}
             {isArtist(e) && e.pnum === undefined && <div className="rounded-2xl bg-blush text-clay text-[14px] p-3.5">Rates aren't published. Inquire via their site, Instagram or agency.</div>}
             <p className="text-[15px] text-stone-700 leading-7">{e.what}</p>

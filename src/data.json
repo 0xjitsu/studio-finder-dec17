@@ -20,7 +20,9 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Individual photographer; no HMUA offer found on his pages",
+  "hmua_src": "https://vimeo.com/jbestrada"
  },
  {
   "id": "cielo",
@@ -45,7 +47,10 @@
   "windowNote": "",
   "tags": [
    "all-in-bespoke"
-  ]
+  ],
+  "hmua": "included",
+  "hmua_note": "Hair & makeup listed in the full-session inclusions (photographer, HMUA, wardrobe, direction); packages PHP 14,500-29,000+",
+  "hmua_src": "https://cielostudio.ph/why-cielo/"
  },
  {
   "id": "schild",
@@ -71,7 +76,10 @@
   ],
   "window": "partial",
   "windowNote": "Closes 6:30 PM",
-  "tags": []
+  "tags": [],
+  "hmua": "included",
+  "hmua_note": "In All-In packages (Spotlight PHP 10,950 incl. HMUA for one look; All-In Signature PHP 15,950); also bookable as add-on; Express is shooting-only",
+  "hmua_src": "https://schildstudios.com/"
  },
  {
   "id": "ohw",
@@ -90,22 +98,24 @@
   "imgs": [],
   "window": "full",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Studio/bar rental; no HMUA info published",
+  "hmua_src": "https://lifestyleasia-onemega.com/dining/open-house-world-welcomes-the-creative-community-home/"
  },
  {
   "id": "midnight",
   "name": "Midnight Dream Studio",
   "area": "Makati",
-  "tier": "Budget",
+  "tier": "Premium",
   "kind": "All-in",
-  "price": "Curated shoot with HMUA from PHP 4,000",
-  "pnum": 4000,
+  "price": "HMUA only in All Star package: PHP 30,000 (3 hrs + 1 prep hr)",
+  "pnum": 30000,
   "km": 5,
   "what": "K-Park rooftop, Glorietta 4 (opened 2025). 40+ themed sets; playful, less editorial. Commercial shoots by message.",
   "hours": "Thu 10 AM to 9 PM",
   "mobile": "+639474962690",
   "web": "https://midnightdreamstudio.com",
-  "msg": "Hi Midnight Dream! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. Curated shoot w/ HMUA, pwede bang mas editorial ang set? Rate? Salamat! - Berna",
+  "msg": "Hi Midnight Dream! Free ba this Thu 17 Dec, anytime 1-10PM? Portrait + full-body editorial shoot, 3-4 hrs, may CD na ako. All Star package (with HMUA), pwede bang mas editorial ang set? Rate? Salamat! - Berna",
   "src": "midnightdreamstudio.com/visit",
   "order": 5,
   "imgs": [
@@ -113,7 +123,10 @@
   ],
   "window": "partial",
   "windowNote": "Closes 9 PM",
-  "tags": []
+  "tags": [],
+  "hmua": "included",
+  "hmua_note": "In All Star package (PHP 30,000, 3 hrs + 1 prep hr: hair, makeup & styling + fashion stylist). Pro Shoot does not include HMUA; own MUA/hair stylist allowed for an entrance fee",
+  "hmua_src": "https://midnightdreamstudio.com/services"
  },
  {
   "id": "w9",
@@ -137,7 +150,10 @@
   ],
   "window": "full",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Private dressing room and lounge only; bring own team",
+  "hmua_src": "https://www.w9studio.net/photo-studio-makati"
  },
  {
   "id": "um",
@@ -156,7 +172,9 @@
   "imgs": [],
   "window": "partial",
   "windowNote": "Thu 4 to 7 PM only",
-  "tags": []
+  "tags": [],
+  "hmua_note": "No HMUA info published",
+  "hmua_src": "https://exa.ai/library/place/8gwyhm93vs9"
  },
  {
   "id": "studio01",
@@ -180,7 +198,9 @@
   ],
   "window": "full",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Rental includes basic lighting kit; HMUA not mentioned",
+  "hmua_src": "https://imrentals.ph/product/studio-01-cyclorama-per-hour"
  },
  {
   "id": "shaira",
@@ -199,7 +219,9 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Individual photographer (ACM-represented); HMUA not published",
+  "hmua_src": "https://vogue.ph/photographer/shaira-luna/"
  },
  {
   "id": "colin",
@@ -220,7 +242,9 @@
   ],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Individual photographer; HMUA not published",
+  "hmua_src": "https://www.colindancel.com"
  },
  {
   "id": "joann",
@@ -239,7 +263,9 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Individual photographer; HMUA not published",
+  "hmua_src": "https://vogue.ph/photographer/jo-ann-bitagcol/"
  },
  {
   "id": "acm",
@@ -260,7 +286,10 @@
   ],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Agency studio has a glam room with 2 makeup chairs only; ACM represents hair & makeup artists who can be booked separately (price not published)",
+  "hmua_src": "https://artistscomanila.com"
  },
  {
   "id": "p205",
@@ -279,7 +308,10 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Makeup and styling room only (Lifestyle Inquirer)",
+  "hmua_src": "https://lifestyle.inquirer.net/586208/penthouse-205/"
  },
  {
   "id": "publiq",
@@ -301,7 +333,10 @@
   ],
   "window": "full",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Private makeup room only",
+  "hmua_src": "https://booking.page/en/company/page/publiqstudios"
  },
  {
   "id": "guijo",
@@ -323,7 +358,9 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Rental only; HMUA not mentioned",
+  "hmua_src": "https://guijostudios.com"
  },
  {
   "id": "silverlens",
@@ -346,7 +383,9 @@
   ],
   "window": "partial",
   "windowNote": "Closes 6 PM (Tue-Sat)",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Gallery, referral only; n/a",
+  "hmua_src": "https://silverlensgalleries.com"
  },
  {
   "id": "pioneerx",
@@ -371,7 +410,10 @@
   ],
   "window": "full",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Dual glam and prep stations only",
+  "hmua_src": "https://pioneerxstudios.com/"
  },
  {
   "id": "liwanag",
@@ -396,7 +438,10 @@
   ],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Makeup and changing areas only",
+  "hmua_src": "https://www.magicliwanag.com/rates"
  },
  {
   "id": "pixelpro",
@@ -421,7 +466,10 @@
   ],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Makeup area only",
+  "hmua_src": "https://www.pixelprostudio.net/photo-studio-rental"
  },
  {
   "id": "parallax",
@@ -445,7 +493,10 @@
   ],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Dressing room and make-up area only",
+  "hmua_src": "https://parallaxstudio.com.ph/"
  },
  {
   "id": "hello",
@@ -464,7 +515,10 @@
   "imgs": [],
   "window": "full",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Photo-booth / self-shoot studio; no HMUA listed",
+  "hmua_src": "https://thebeat.asia/manila/nomads/neighborhood-guide/bgc/to-do/hello-photo"
  },
  {
   "id": "perfect",
@@ -483,7 +537,9 @@
   "imgs": [],
   "window": "partial",
   "windowNote": "Thu 9 AM to 7 PM",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Portrait studio; HMUA not stated on listing",
+  "hmua_src": "https://localphilippines.net/b/perfect-pictures-studio-taguig"
  },
  {
   "id": "viewfinder",
@@ -506,7 +562,10 @@
   ],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Studio space with or without HMUA ROOM: PHP 4,000 vs 6,000 for 4 hrs (room only, no HMUA service)",
+  "hmua_src": "https://viewfinder.setmore.com"
  },
  {
   "id": "frame",
@@ -526,7 +585,10 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua": "none",
+  "hmua_note": "Makeup area only",
+  "hmua_src": "https://venuespring.com/venue/frame-light-studio"
  },
  {
   "id": "cratelabs",
@@ -545,7 +607,9 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Rental; shoots there credit outside HMUA artists, no HMUA service offered by the studio",
+  "hmua_src": "https://www.photlo.com/PH/Taguig/457598844096222/Cratelabs"
  },
  {
   "id": "jmm",
@@ -566,7 +630,10 @@
   "windowNote": "",
   "tags": [
    "all-in-bespoke"
-  ]
+  ],
+  "hmua": "included",
+  "hmua_note": "Hair & Makeup Artist is part of their studio team; All-In packages include professional hair & makeup (price not published)",
+  "hmua_src": "https://www.photlo.com/PH/Taguig/167828266421178/JMM-Studio-Taguig"
  },
  {
   "id": "trish",
@@ -587,7 +654,9 @@
   ],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Individual photographer; HMUA not published",
+  "hmua_src": "https://trishshishikura.com"
  },
  {
   "id": "sara",
@@ -606,7 +675,9 @@
   "imgs": [],
   "window": "unknown",
   "windowNote": "",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Individual photographer; HMUA not published",
+  "hmua_src": "https://www.preview.ph/beauty/this-filipino-photographer-will-make-you-feel-proud-to-be-a-woman-a00247-20180608-lfrm"
  },
  {
   "id": "cimmaroon",
@@ -628,7 +699,10 @@
   "windowNote": "",
   "tags": [
    "all-in-bespoke"
-  ]
+  ],
+  "hmua": "included",
+  "hmua_note": "Studio says it takes care of styling, hair and makeup; glam team available (price not published)",
+  "hmua_src": "https://www.cimmaroon.com/a/cimmaroon-photography-now-in-makati/"
  },
  {
   "id": "artillimite",
@@ -646,7 +720,9 @@
   "imgs": [],
   "window": "partial",
   "windowNote": "Closes 8 PM",
-  "tags": []
+  "tags": [],
+  "hmua_note": "Rental incl. make-up room per search summary; HMUA service not confirmed on an official page",
+  "hmua_src": "https://www.photography1000.com/PH/Pasay-City/218029964716294/Artillimite"
  },
  {
   "id": "sage",
@@ -678,7 +754,10 @@
   "order": 31,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua": "none",
+  "hmua_note": "Makeup room only, PHP 1,515/hr (room rental, no HMUA service)",
+  "hmua_src": "https://www.sagestudiosmanila.com/rates"
  },
  {
   "id": "vplay",
@@ -707,7 +786,9 @@
   "order": 32,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Multi-use studio rental; HMUA not mentioned",
+  "hmua_src": "https://www.virtualplayground.com.ph/studio-rental/"
  },
  {
   "id": "fuji",
@@ -735,7 +816,9 @@
   "order": 33,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Rentable studios; HMUA not mentioned",
+  "hmua_src": "https://www.fujifilm.com/ph/en/news/fujifilm-first-philippine-house-of-photography-bgc"
  },
  {
   "id": "xxvii",
@@ -763,7 +846,9 @@
   "order": 34,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Portrait shoots credit HMUA Cris Alvarez, but no package or inclusion published",
+  "hmua_src": "https://www.photlo.com/PH/Taguig/805272689328680/Studio-XXVII"
  },
  {
   "id": "gazeta",
@@ -790,7 +875,9 @@
   "order": 35,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Self-shoot studio; HMUA not mentioned",
+  "hmua_src": "https://www.photlo.com/PH/Taguig/101359069193985/Gazeta-Photo-Xclusive"
  },
  {
   "id": "casa",
@@ -818,7 +905,9 @@
   "order": 36,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Content studio rental; HMUA not mentioned",
+  "hmua_src": "https://www.photlo.com/PH/Taguig/2074751849421856/CASA-Content-Studio-For-Rent"
  },
  {
   "id": "bloomerie",
@@ -846,7 +935,9 @@
   "order": 37,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Self-shoot studio; HMUA not mentioned",
+  "hmua_src": "https://www.interiola.com/PH/Taguig/107599394363746/Bloomerie-Studios"
  },
  {
   "id": "cocreate",
@@ -877,7 +968,9 @@
   "order": 38,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Studio rental; HMUA not mentioned",
+  "hmua_src": "https://cocreatestudiosmnl.setmore.com/"
  },
  {
   "id": "leon",
@@ -906,7 +999,10 @@
   "order": 39,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua": "included",
+  "hmua_note": "Lists HMUA among services; All-In packages include hair and makeup (The Beat Asia). Price not published",
+  "hmua_src": "https://www.photlo.com/PH/Taguig/771846299344271/LEON-Studios-Taguig"
  },
  {
   "id": "oddcafe",
@@ -932,7 +1028,9 @@
   "order": 40,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua_note": "Cafe / event-studio space; HMUA not mentioned",
+  "hmua_src": "https://www.events1000.com/PH/Manila/2414621812118047/Oddspace"
  },
  {
   "id": "brh",
@@ -959,7 +1057,10 @@
   "order": 41,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua": "included",
+  "hmua_note": "Concept packages include HMUA + wardrobe + photographer, PHP 10,000-15,000; DELUXE with HMUA PHP 10,000",
+  "hmua_src": "https://brhproject.simplybook.me/"
  },
  {
   "id": "iamabi",
@@ -988,6 +1089,9 @@
   "order": 42,
   "imgs": [],
   "window": "unknown",
-  "windowNote": ""
+  "windowNote": "",
+  "hmua": "included",
+  "hmua_note": "Concept sessions include customized set, wardrobe and hair & make-up; rental studio has HMUA station only. Price not published",
+  "hmua_src": "https://www.iamabi.com/process"
  }
 ]
