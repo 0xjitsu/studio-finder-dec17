@@ -1,7 +1,44 @@
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { STATUSES, spring, tap, statusDot, statusChipOn, statusShort, ts, hmuaOf, hmuaLabel, hmuaTone, type Status, type Pipe, type Entry } from '../lib'
+import { STATUSES, spring, tap, statusDot, statusTone, statusChipOn, statusShort, ts, hmuaOf, hmuaLabel, hmuaTone, type Status, type Pipe, type Entry } from '../lib'
 
 export function HmuaBadge({ e }: { e: Entry }) { const l = hmuaLabel(e); return l ? <span data-hmua={hmuaOf(e)} title={e.hmua_note || undefined}><Tag tone={hmuaTone(e)}>{l}</Tag></span> : null }
+
+// Collapsed current-status pill; tap expands the full chip set, tap again or a click outside collapses it.
+export function StatusPill({ id, name, status, onSet }: { id: string; name: string; status: Status; onSet: (id: string, v: Status) => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (ev: PointerEvent) => { if (ref.current && !ref.current.contains(ev.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', onDoc)
+    return () => document.removeEventListener('pointerdown', onDoc)
+  }, [open])
+  return (
+    <div ref={ref} className="relative shrink-0" onClick={ev => ev.stopPropagation()}>
+      <motion.button type="button" whileTap={{ scale: 0.94 }} data-testid="status-pill" aria-expanded={open} aria-label={'Status: ' + statusShort[status] + ' for ' + name}
+        onClick={() => setOpen(o => !o)}
+        className={'min-h-8 text-[12px] font-medium rounded-full px-2.5 py-1 inline-flex items-center gap-1.5 ' + statusTone[status]}>
+        <span className={'w-1.5 h-1.5 rounded-full ' + statusDot[status]} />{statusShort[status]}
+      </motion.button>
+      <AnimatePresence>
+        {open && (
+          <motion.div role="group" aria-label={'Status for ' + name} initial={{ opacity: 0, scale: 0.95, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: -4 }} transition={spring}
+            className="absolute z-20 right-0 top-full mt-1.5 p-1.5 rounded-2xl bg-surface border border-line shadow-lg flex flex-wrap gap-1 w-max max-w-[220px]" style={{ boxShadow: 'var(--shadow-card-hover)' }}>
+            {STATUSES.map(s => {
+              const on = s === status
+              return <motion.button key={s} type="button" whileTap={{ scale: 0.92 }} data-st={s} data-testid="status-chip" aria-pressed={on} aria-label={statusShort[s] + ' for ' + name}
+                onClick={() => { if (!on) { tap(); onSet(id, s) }; setOpen(false) }}
+                className={'shrink-0 rounded-full border font-medium whitespace-nowrap min-h-8 px-2.5 text-[11.5px] inline-flex items-center gap-1 transition-colors ' + (on ? statusChipOn[s] + ' shadow-sm' : 'bg-surface text-muted border-line hover:border-clay/60')}>
+                {on ? <span aria-hidden>✓</span> : <span aria-hidden className={'w-1.5 h-1.5 rounded-full ' + statusDot[s]} />}{statusShort[s]}
+              </motion.button>
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
 
 export function StatusChips({ id, name, status, onSet, size = 'md' }: { id: string; name: string; status: Status; onSet: (id: string, v: Status) => void; size?: 'sm' | 'md' }) {
   return (

@@ -12,6 +12,9 @@ export const hmuaOf = (e: Entry): 'included' | 'addon' | 'none' | 'unknown' => {
 export const hmuaLabel = (e: Entry) => { const h = hmuaOf(e); if (h === 'included') return 'HMUA included'; if (h === 'addon') return 'HMUA add-on' + (e.hmua_price !== undefined && e.hmua_price !== null && e.hmua_price !== '' ? ' ' + (typeof e.hmua_price === 'number' ? fmt(e.hmua_price) : String(e.hmua_price)) : ''); if (h === 'none') return 'No HMUA'; return '' }
 export const hmuaTone = (e: Entry) => hmuaOf(e) === 'included' ? 'bg-hmua-tint text-hmua-ink' : hmuaOf(e) === 'addon' ? 'bg-warn-tint text-warn-ink' : 'bg-surface-2 text-muted'
 export const kmLabel = (e: Entry) => e.km !== undefined && e.km !== null ? '≈ ' + e.km + ' km' : '— km'
+export const initials = (n: string) => short(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+const PLATE_HUES = ['--accent', '--accent-2', '--st-booked', '--st-quoted', '--st-replied', '--st-messaged']
+export const plateHue = (e: Entry, i: number) => 'var(' + PLATE_HUES[(i + e.area.length + e.id.length) % PLATE_HUES.length] + ')'
 export const ARTIST_IDS = new Set(DATA.filter(e => (e.kind === 'Photographer' && (e.tier === 'Artist' || e.tier === 'Premium')) || (e.tier === 'Artist' && e.kind !== 'Photographer')).map(e => e.id))
 export const isArtist = (e: Entry) => ARTIST_IDS.has(e.id)
 export const TYPES: { id: string; label: string; test: (e: Entry) => boolean }[] = [

@@ -1,5 +1,6 @@
+import { useState, type CSSProperties } from 'react'
 import { motion, useDragControls, type PanInfo } from 'motion/react'
-import { useDesktop, setDesktopFlag, bestAct, actions, actTone, isArtist, isBespoke, hmuaLabel, spring, type Entry, type Status, type Pipe, type Send } from '../lib'
+import { useDesktop, setDesktopFlag, bestAct, actions, actTone, isArtist, isBespoke, hmuaLabel, kmLabel, initials, plateHue, short, spring, type Entry, type Status, type Pipe, type Send } from '../lib'
 import { StatusChips, NoteBox, Tag, HmuaBadge } from './ui'
 
 export function DetailSheet({ e, status, pipe, onClose, onCopy, onSend }: { e: Entry; status: Status; pipe: Pipe; onClose: () => void; onCopy: () => void; onSend: Send }) {
@@ -7,6 +8,8 @@ export function DetailSheet({ e, status, pipe, onClose, onCopy, onSend }: { e: E
   const best = bestAct(e)
   const controls = useDragControls()
   const tel = e.mobile || e.phone
+  const [active, setActive] = useState(0)
+  const main = e.imgs[active]
   const onEnd = (_: unknown, info: PanInfo) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose() }
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center md:justify-center" role="dialog" aria-modal="true" aria-label={e.name}>
@@ -21,22 +24,28 @@ export function DetailSheet({ e, status, pipe, onClose, onCopy, onSend }: { e: E
           <button onClick={onClose} aria-label="Close" className="w-11 h-11 rounded-full bg-surface border border-line text-xl grid place-items-center">×</button>
         </div>
         <div className="overflow-y-auto overscroll-contain flex-1">
-          {e.imgs.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4">
-              {e.imgs.map(s => (
-                <div key={s} className="relative snap-center shrink-0 w-[90%] md:w-[72%] aspect-[4/3] rounded-3xl overflow-hidden corner-marks">
-                  <img src={s} alt={e.name + ' photo'} className="w-full h-full object-cover" />
-                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
-                </div>
+          <div className="relative mx-4 aspect-[4/3] rounded-3xl overflow-hidden corner-marks" style={{ '--plate-hue': plateHue(e, e.order) } as CSSProperties}>
+            {main ? <img key={main} src={main} alt={e.name + ' photo'} className="w-full h-full object-cover" />
+              : <div className="plate w-full h-full grid place-items-center"><div className="plate-grain" aria-hidden /><div className="relative font-serif text-[76px] leading-none text-bone/95">{initials(e.name)}</div></div>}
+            <div className="absolute inset-x-0 bottom-0 pt-16 pb-4 px-4" style={{ background: 'linear-gradient(to top, color-mix(in oklab, var(--plate-hue) 35%, black 60%), transparent)' }}>
+              <h2 className="font-serif text-bone leading-tight tracking-tight text-[28px]">{short(e.name)}</h2>
+              <div className="mt-0.5 text-[11px] uppercase tracking-widest text-bone/85">{(e.area === 'Any' ? 'Any area' : e.area) + ' · ' + kmLabel(e)}</div>
+            </div>
+          </div>
+          {e.imgs.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 pt-2.5">
+              {e.imgs.map((s, idx) => (
+                <button key={s} onClick={() => setActive(idx)} className={'shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-colors ' + (idx === active ? 'border-clay' : 'border-transparent')}>
+                  <img src={s} alt="" className="w-full h-full object-cover" />
+                </button>
               ))}
             </div>
           )}
           <div className="p-5 space-y-5">
             <div>
-              <div className="flex flex-wrap gap-1.5"><Tag tone="bg-ink text-bone">#{e.order} priority</Tag>{isArtist(e) && <Tag tone="bg-blush text-clay">Artist-led</Tag>}{isBespoke(e) && <Tag tone="bg-accent2-tint text-accent2-ink">All-in bespoke</Tag>}<HmuaBadge e={e} /><Tag>{e.area === 'Any' ? 'Any area' : e.area}</Tag><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
+              <div className="flex flex-wrap gap-1.5"><Tag tone="bg-ink text-bone">#{e.order} priority</Tag>{isArtist(e) && <Tag tone="bg-blush text-clay">Artist-led</Tag>}{isBespoke(e) && <Tag tone="bg-accent2-tint text-accent2-ink">All-in bespoke</Tag>}<HmuaBadge e={e} /><Tag>{e.kind}</Tag><Tag>{e.tier}</Tag>
                 {e.window === 'full' && <Tag tone="bg-ok-tint text-ok-ink">Open 1–10 PM</Tag>}{e.window === 'partial' && <Tag tone="bg-warn-tint text-warn-ink">{e.windowNote}</Tag>}</div>
-              <h2 className="mt-3 font-serif text-[30px] leading-tight tracking-tight">{e.name}</h2>
-              <div className="mt-2 text-[17px] font-semibold">{e.price}</div>
+              <div className="mt-3 font-serif text-[28px] leading-tight tracking-tight">{e.price}</div>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
                 <div className="rounded-2xl bg-surface p-3"><dt className="text-muted">Distance</dt><dd className="font-medium">{e.km !== undefined ? '≈ ' + e.km + ' km from St. Luke\'s BGC (estimate)' : '— (distance not estimated)'}</dd></div>
                 <div className="rounded-2xl bg-surface p-3"><dt className="text-muted">Hours</dt><dd className="font-medium">{e.hours}</dd></div>

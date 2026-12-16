@@ -38,7 +38,7 @@ export default function App() {
   const [times, setTimes] = useState<Record<string, string>>({})
   const [savedTick, setSavedTick] = useState<Record<string, number>>({})
   const [noteStateMap, setNoteStateMap] = useState<Record<string, NoteState>>({})
-  const [view, setViewState] = useState<View>(() => { try { const v = localStorage.getItem(VIEW_KEY) as View | null; if (v === 'cards' || v === 'list' || v === 'board') return v } catch { /* ignore */ } return typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'cards' })
+  const [view, setViewState] = useState<View>(() => { try { const v = localStorage.getItem(VIEW_KEY) as View | null; if (v === 'cards' || v === 'list' || v === 'board') return v } catch { /* ignore */ } return 'cards' })
   const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* ignore */ } }
   const [undo, setUndo] = useState<{ msg: string; fn: () => void; k: number } | null>(null)
   const undoTimer = useRef(0)
