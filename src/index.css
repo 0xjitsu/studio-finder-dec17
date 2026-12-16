@@ -1,60 +1,166 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/*
+  Palette system — Sanzo Wada combinations (mattdesl/dictionary-of-colour-combinations):
+  Tyrian = combo 279, Olive = combo 321, Slate = combo 243.
+  Status / HMUA accents are Wada swatches too (HMUA = combo 273).
+*/
+
+:root,
+html[data-palette="tyrian"][data-theme="dark"] {
+  --bg: #0b2232;
+  --surface: #12354e;
+  --surface-2: #173f5c;
+  --text: #e9dfcf;
+  --muted: #c2ae93;
+  --line: rgba(194, 174, 147, 0.22);
+  --accent: #eea78c;
+  --accent-2: #bb7125;
+}
+html[data-palette="tyrian"][data-theme="light"] {
+  --bg: #f3ece1;
+  --surface: #fbf7f0;
+  --surface-2: #ebe1d1;
+  --text: #12354e;
+  --muted: #4a5a66;
+  --line: rgba(18, 53, 78, 0.18);
+  --accent: #8f5419;
+  --accent-2: #12354e;
+}
+html[data-palette="olive"][data-theme="dark"] {
+  --bg: #1a2318;
+  --surface: #253122;
+  --surface-2: #2e3c2a;
+  --text: #f5ecc2;
+  --muted: #c9bfa0;
+  --line: rgba(245, 236, 194, 0.2);
+  --accent: #97acc8;
+  --accent-2: #b59392;
+}
+html[data-palette="olive"][data-theme="light"] {
+  --bg: #f7f1da;
+  --surface: #fcf9ee;
+  --surface-2: #ece3c4;
+  --text: #253122;
+  --muted: #4f5a47;
+  --line: rgba(37, 49, 34, 0.18);
+  --accent: #3f5a82;
+  --accent-2: #7a5856;
+}
+html[data-palette="slate"][data-theme="dark"] {
+  --bg: #1f2a2f;
+  --surface: #34454c;
+  --surface-2: #3d5059;
+  --text: #f1e2c4;
+  --muted: #cdb98f;
+  --line: rgba(235, 211, 162, 0.2);
+  --accent: #ebd3a2;
+  --accent-2: #bb7125;
+}
+html[data-palette="slate"][data-theme="light"] {
+  --bg: #f6ecd8;
+  --surface: #fdf8ee;
+  --surface-2: #ecdcbc;
+  --text: #34454c;
+  --muted: #5a6468;
+  --line: rgba(52, 69, 76, 0.2);
+  --accent: #8f5419;
+  --accent-2: #6b7140;
+}
+
+/* Status + WA + HMUA: theme-dependent Wada swatches, shared across all 3 palettes */
 :root,
 [data-theme="dark"] {
-  --ink: #efe7da;
-  --bone: #0f0d0b;
-  --surface: #1a1714;
-  --surface-2: #211d19;
-  --line: rgba(239, 231, 218, 0.12);
-  --muted: #a89d8a;
-  --clay: #c99a6b;
-  --sand: #221d19;
-  --blush: #2b201d;
-  --sage: #172018;
+  --st-tocontact: #b6bfc1;
+  --st-messaged: #97acc8;
+  --st-replied: #f3a257;
+  --st-quoted: #b5b1d8;
+  --st-booked: #96d1aa;
+  --st-notfit: #eea78c;
+  --wa: #009465;
+  --wa-text: #111314;
+  --hmua-tint: #f9c1ce;
+  --hmua-ink: var(--text);
 }
 [data-theme="light"] {
-  --ink: #1d1a17;
-  --bone: #f6f1ea;
-  --surface: #ffffff;
-  --surface-2: #efe8de;
-  --line: rgba(29, 26, 23, 0.12);
-  --muted: #6b645c;
-  --clay: #a5533a;
-  --sand: #ece3d7;
-  --blush: #f3e2da;
-  --sage: #e3eadf;
+  --st-tocontact: #70727c;
+  --st-messaged: #1c4286;
+  --st-replied: #986f2d;
+  --st-quoted: #501345;
+  --st-booked: #437742;
+  --st-notfit: #a62c37;
+  --wa: #437742;
+  --wa-text: #fbf7f0;
+  --hmua-tint: #7d133a;
+  --hmua-ink: #fbf7f0;
 }
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Cormorant Garamond", "New York", "Iowan Old Style", Baskerville, "Times New Roman", Georgia, ui-serif, serif;
-  --color-ink: var(--ink);
-  --color-bone: var(--bone);
+  --font-serif: "Shippori Mincho B1", serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --color-ink: var(--text);
+  --color-bone: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
   --color-muted: var(--muted);
-  --color-sand: var(--sand);
-  --color-clay: var(--clay);
-  --color-blush: var(--blush);
-  --color-sage: var(--sage);
+  --color-clay: var(--accent);
+  --color-sand: var(--surface-2);
+  --color-blush: color-mix(in oklab, var(--accent-2) 18%, var(--surface));
+  --color-sage: color-mix(in oklab, var(--accent) 16%, var(--surface));
+  --color-neutral: var(--st-tocontact);
+
+  --color-ok: var(--st-booked);
+  --color-ok-ink: var(--st-booked);
+  --color-ok-tint: color-mix(in oklab, var(--st-booked) 18%, var(--surface));
+
+  --color-warn: var(--st-replied);
+  --color-warn-ink: var(--st-replied);
+  --color-warn-tint: color-mix(in oklab, var(--st-replied) 18%, var(--surface));
+
+  --color-err: var(--st-notfit);
+  --color-err-ink: var(--st-notfit);
+  --color-err-tint: color-mix(in oklab, var(--st-notfit) 18%, var(--surface));
+
+  --color-info: var(--st-messaged);
+  --color-info-ink: var(--st-messaged);
+  --color-info-tint: color-mix(in oklab, var(--st-messaged) 18%, var(--surface));
+
+  --color-accent2: var(--st-quoted);
+  --color-accent2-ink: var(--st-quoted);
+  --color-accent2-tint: color-mix(in oklab, var(--st-quoted) 18%, var(--surface));
+
+  --color-hmua-ink: var(--hmua-ink);
+  --color-hmua-tint: var(--hmua-tint);
+  --color-wa: var(--wa);
+
+  --color-st-tocontact: var(--st-tocontact);
+  --color-st-messaged: var(--st-messaged);
+  --color-st-replied: var(--st-replied);
+  --color-st-quoted: var(--st-quoted);
+  --color-st-booked: var(--st-booked);
+  --color-st-notfit: var(--st-notfit);
+
   --ease-lux: cubic-bezier(.32, .72, 0, 1);
 }
 
 html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
 [data-theme="light"] { color-scheme: light; }
-body { margin: 0; background: var(--bone); color: var(--ink); font-family: var(--font-sans); font-weight: 300; -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; overflow-x: hidden; transition: background .4s var(--ease-lux), color .4s var(--ease-lux); }
+body { margin: 0; background: var(--bone); color: var(--ink); font-family: var(--font-sans); font-weight: 400; -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; overflow-x: hidden; transition: background .4s var(--ease-lux), color .4s var(--ease-lux); }
+.font-serif { letter-spacing: -0.02em; }
+.label-caps { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+::selection { background: var(--accent); color: var(--bg); }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .snap-row { scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
 .snap-row > * { scroll-snap-align: start; }
 .fade-mask { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
-input[type=range] { accent-color: var(--clay); }
+input[type=range] { accent-color: var(--accent); }
 .grain { position: relative; }
 .grain::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: .045; mix-blend-mode: overlay;
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: .025; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .eyebrow-hairline { border: 1px solid var(--line); }
