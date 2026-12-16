@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, MotionConfig, useDragControls, type PanInfo } from 'motion/react'
 import raw from './data.json'
-import { STATUSES, type Entry, type Status } from './types'
-import { sb, fetchAll, upsert, upsertMany } from './sync'
+import { STATUSES, norm, type Entry, type Status } from './types'
+import { sb, fetchAll, savePatch, type Patch } from './sync'
 
 const DATA = raw as Entry[]
 const AREAS = ['Makati', 'BGC', 'Pasig', 'Pasay']
@@ -128,9 +128,43 @@ function goAct(e: Entry, a: Act, flash: (m: string) => void) {
 const actTone = (a: Act) => a.ch === 'wa' ? 'bg-[#25d366] text-white' : a.ch === 'ig' ? 'bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white' : a.ch === 'viber' || a.ch === 'viberchat' ? 'bg-[#7360f2] text-white' : a.prefill ? 'bg-clay text-white' : 'bg-white text-ink border border-stone-200'
 
 const statusTone: Record<Status, string> = {
-  'To contact': 'bg-white/90 text-stone-600', Contacted: 'bg-sky-50 text-sky-700', Replied: 'bg-amber-50 text-amber-800', Booked: 'bg-emerald-50 text-emerald-700', No: 'bg-rose-50 text-rose-600',
+  'To contact': 'bg-white/90 text-stone-600', Messaged: 'bg-sky-50 text-sky-700', Replied: 'bg-amber-50 text-amber-800', Quoted: 'bg-violet-50 text-violet-700', Booked: 'bg-emerald-50 text-emerald-700', 'Not a fit': 'bg-rose-50 text-rose-600',
 }
-const statusDot: Record<Status, string> = { 'To contact': 'bg-stone-300', Contacted: 'bg-sky-500', Replied: 'bg-amber-500', Booked: 'bg-emerald-500', No: 'bg-rose-400' }
+const statusDot: Record<Status, string> = { 'To contact': 'bg-stone-300', Messaged: 'bg-sky-500', Replied: 'bg-amber-500', Quoted: 'bg-violet-500', Booked: 'bg-emerald-500', 'Not a fit': 'bg-rose-400' }
+const statusChipOn: Record<Status, string> = { 'To contact': 'bg-stone-600 text-white border-stone-600', Messaged: 'bg-sky-600 text-white border-sky-600', Replied: 'bg-amber-500 text-white border-amber-500', Quoted: 'bg-violet-600 text-white border-violet-600', Booked: 'bg-emerald-600 text-white border-emerald-600', 'Not a fit': 'bg-rose-500 text-white border-rose-500' }
+const statusBar: Record<Status, string> = { 'To contact': 'bg-stone-300', Messaged: 'bg-sky-500', Replied: 'bg-amber-500', Quoted: 'bg-violet-500', Booked: 'bg-emerald-500', 'Not a fit': 'bg-rose-400' }
+const statusShort: Record<Status, string> = { 'To contact': 'To contact', Messaged: 'Messaged', Replied: 'Replied', Quoted: 'Quoted', Booked: 'Booked', 'Not a fit': 'Not a fit' }
+const NOTE_KEY = 'studio-finder-dec17-notes'
+const VIEW_KEY = 'studio-finder-dec17-view'
+const ts = (iso?: string) => { if (!iso) return ''; const d = new Date(iso); if (isNaN(+d)) return ''; const same = d.toDateString() === new Date().toDateString(); return (same ? '' : d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short' }) + ', ') + d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' }) }
+type View = 'cards' | 'list' | 'board'
+type Pipe = { set: (id: string, v: Status) => void; note: (id: string) => string; setNote: (id: string, v: string) => void; at: (id: string) => string; justSaved: (id: string) => boolean }
+
+// One-tap status chips: tap any status directly (no dropdown, no modal).
+function StatusChips({ id, name, status, onSet, size = 'md' }: { id: string; name: string; status: Status; onSet: (id: string, v: Status) => void; size?: 'sm' | 'md' }) {
+  return (
+    <div role="group" aria-label={'Status for ' + name} data-chips={id} onClick={ev => ev.stopPropagation()} className={'flex gap-1.5 ' + (size === 'sm' ? 'flex-wrap' : 'overflow-x-auto no-scrollbar snap-row -mx-1 px-1')}>
+      {STATUSES.map(s => {
+        const on = s === status
+        return <motion.button key={s} type="button" whileTap={{ scale: 0.92 }} data-st={s} aria-pressed={on} onClick={ev => { ev.stopPropagation(); if (!on) onSet(id, s) }}
+          className={'shrink-0 rounded-full border font-medium whitespace-nowrap inline-flex items-center gap-1 transition-colors ' + (size === 'sm' ? 'min-h-9 px-2.5 text-[12px]' : 'min-h-10 px-3 text-[12.5px]') + ' ' + (on ? statusChipOn[s] + ' shadow-sm' : 'bg-white text-stone-600 border-stone-200 hover:border-stone-400')}>
+          {on ? <span aria-hidden>✓</span> : <span aria-hidden className={'w-1.5 h-1.5 rounded-full ' + statusDot[s]} />}{statusShort[s]}
+        </motion.button>
+      })}
+    </div>
+  )
+}
+function NoteBox({ id, pipe, rows = 2, compact }: { id: string; pipe: Pipe; rows?: number; compact?: boolean }) {
+  const v = pipe.note(id)
+  const at = pipe.at(id)
+  return (
+    <div onClick={ev => ev.stopPropagation()} className="w-full">
+      <textarea data-note={id} value={v} rows={rows} onChange={ev => pipe.setNote(id, ev.target.value)} placeholder={compact ? 'Note: quote, slot, deposit…' : 'Quote, slot, deposit, who you spoke to…'}
+        className="w-full resize-y rounded-2xl bg-bone/70 border border-stone-200 px-3 py-2 text-[14px] leading-snug outline-none focus:border-clay focus:bg-white transition" />
+      <div className="mt-1 flex items-center justify-between text-[11.5px] text-stone-400"><span data-updated={id}>{at ? 'Updated ' + ts(at) : 'Not updated yet'}</span><AnimatePresence>{pipe.justSaved(id) && <motion.span key="s" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="text-emerald-600 font-semibold" data-savedtick={id}>Saved ✓</motion.span>}</AnimatePresence></div>
+    </div>
+  )
+}
 
 function Chip({ on, children, onClick, count }: { on?: boolean; children: React.ReactNode; onClick: () => void; count?: number }) {
   return <motion.button type="button" whileTap={{ scale: 0.94 }} transition={spring} onClick={onClick} aria-pressed={!!on}
@@ -155,23 +189,51 @@ export default function App() {
   const [sel, setSel] = useState<Entry | null>(null)
   const [toast, setToast] = useState('')
   const [scrolled, setScrolled] = useState(false)
-  const [status, setStatus] = useState<Record<string, Status>>(() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } })
+  const [status, setStatus] = useState<Record<string, Status>>(() => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); const n: Record<string, Status> = {}; for (const [k, v] of Object.entries(o)) n[k] = norm(v as string); return n } catch { return {} } })
+  const [notes, setNotes] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem(NOTE_KEY) || '{}') } catch { return {} } })
+  const [times, setTimes] = useState<Record<string, string>>({})
+  const [savedTick, setSavedTick] = useState<Record<string, number>>({})
+  const [view, setViewState] = useState<View>(() => { try { const v = localStorage.getItem(VIEW_KEY) as View | null; if (v === 'cards' || v === 'list' || v === 'board') return v } catch { /* ignore */ } return typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'cards' })
+  const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* ignore */ } }
+  const [undo, setUndo] = useState<{ msg: string; fn: () => void; k: number } | null>(null)
+  const undoTimer = useRef(0)
+  const offerUndo = (msg: string, fn: () => void) => { window.clearTimeout(undoTimer.current); setUndo({ msg, fn, k: Date.now() }); undoTimer.current = window.setTimeout(() => setUndo(null), 7000) }
   const [syncState, setSyncState] = useState<'loading' | 'synced' | 'saving' | 'saved' | 'retrying' | 'offline'>(sb ? 'loading' : 'offline')
-  const pending = useRef<Record<string, Status>>({})
+  const pending = useRef<Record<string, Patch>>({})
   const statusRef = useRef(status); statusRef.current = status
-  const saveLocal = (n: Record<string, Status>) => { try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* ignore */ } try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending.current)) } catch { /* ignore */ } }
-  useEffect(() => { try { pending.current = JSON.parse(localStorage.getItem(PENDING_KEY) || '{}') } catch { /* ignore */ } }, [])
-  const applyServer = (rows: { entry_id: string; status: Status }[]) => {
+  const notesRef = useRef(notes); notesRef.current = notes
+  const saveLocal = (n: Record<string, Status>) => { try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* ignore */ } try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending.current)) } catch { /* ignore */ } try { localStorage.setItem(NOTE_KEY, JSON.stringify(notesRef.current)) } catch { /* ignore */ } }
+  useEffect(() => { try { const o = JSON.parse(localStorage.getItem(PENDING_KEY) || '{}'); const n: Record<string, Patch> = {}; for (const [k, v] of Object.entries(o)) n[k] = typeof v === 'string' ? { status: norm(v) } : { ...(v as Patch), ...((v as Patch).status ? { status: norm((v as Patch).status) } : {}) }; pending.current = n } catch { /* ignore */ } }, [])
+  const mergePending = (id: string, p: Patch) => { pending.current[id] = { ...(pending.current[id] || {}), ...p } }
+  const applyServer = (rows: { entry_id: string; status: string; note?: string | null; updated_at?: string }[]) => {
     const n: Record<string, Status> = {}
-    for (const r of rows) n[r.entry_id] = r.status
-    for (const [id, v] of Object.entries(pending.current)) n[id] = v // keep unsynced local taps
-    statusRef.current = n; setStatus(n); saveLocal(n)
+    const nn: Record<string, string> = { ...notesRef.current }
+    const tt: Record<string, string> = {}
+    for (const r of rows) { n[r.entry_id] = norm(r.status); nn[r.entry_id] = r.note || ''; if (r.updated_at) tt[r.entry_id] = r.updated_at }
+    for (const [id, p] of Object.entries(pending.current)) { if (p.status !== undefined) n[id] = p.status; if (p.note !== undefined) nn[id] = p.note } // keep unsynced local taps
+    statusRef.current = n; setStatus(n); notesRef.current = nn; setNotes(nn); setTimes(tt); saveLocal(n)
+  }
+  const markSaved = (id: string) => { setSavedTick(t => ({ ...t, [id]: Date.now() })); window.setTimeout(() => setSavedTick(t => { const n = { ...t }; delete n[id]; return n }), 2200) }
+  const push = async (id: string) => {
+    const p = pending.current[id]
+    if (!p) return
+    await savePatch(id, p)
+    const cur = pending.current[id]
+    if (cur) {
+      if (p.status !== undefined && cur.status === p.status) delete cur.status
+      if (p.note !== undefined && cur.note === p.note) delete cur.note
+      if (cur.status === undefined && cur.note === undefined) delete pending.current[id]
+    }
+    setTimes(t => ({ ...t, [id]: new Date().toISOString() }))
+    markSaved(id)
   }
   const flush = async () => {
     const ids = Object.keys(pending.current)
     if (!ids.length) return true
-    try { await upsertMany(ids.map(id => ({ entry_id: id, status: pending.current[id] }))); for (const id of ids) if (pending.current[id] !== undefined) delete pending.current[id]; saveLocal(statusRef.current); return true }
-    catch { return false }
+    let ok = true
+    for (const id of ids) { try { await push(id) } catch { ok = false } }
+    saveLocal(statusRef.current)
+    return ok
   }
   const pull = async (migrate: boolean) => {
     if (!sb) { setSyncState('offline'); return }
@@ -181,7 +243,7 @@ export default function App() {
       if (migrate) {
         const have = new Set(rows.map(r => r.entry_id))
         const local = Object.entries(statusRef.current).filter(([id, v]) => !have.has(id) && v !== 'To contact').map(([id, v]) => ({ entry_id: id, status: v }))
-        if (local.length) { await upsertMany(local); rows.push(...local.map(l => ({ ...l, updated_at: '' }))) }
+        for (const l of local) { try { await savePatch(l.entry_id, { status: l.status }); rows.push({ ...l, note: null, updated_at: '' }) } catch { /* retry later */ } }
       }
       applyServer(rows)
       setSyncState(Object.keys(pending.current).length ? 'retrying' : 'synced')
@@ -201,28 +263,54 @@ export default function App() {
   }, [])
   useEffect(() => { const f = () => setScrolled(window.scrollY > 24); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   const st = (id: string): Status => status[id] || 'To contact'
-  const setSt = (id: string, v: Status) => {
-    setStatus(s => { const n = { ...s, [id]: v }; statusRef.current = n; pending.current[id] = v; saveLocal(n); return n })
+  const sendPatch = (id: string) => {
     if (!sb) { setSyncState('offline'); return }
     setSyncState('saving')
     const attempt = async (tries: number): Promise<void> => {
       try {
-        await upsert(id, v)
-        if (pending.current[id] === v) delete pending.current[id]
+        await push(id)
         saveLocal(statusRef.current)
         setSyncState(Object.keys(pending.current).length ? 'saving' : 'saved')
         window.setTimeout(() => setSyncState(x => x === 'saved' ? 'synced' : x), 2500)
       } catch {
-        if (tries < 6) { setSyncState('retrying'); window.setTimeout(() => { if (pending.current[id] === v) attempt(tries + 1) }, Math.min(15000, 1000 * 2 ** tries)) }
+        if (tries < 6) { setSyncState('retrying'); window.setTimeout(() => { if (pending.current[id]) attempt(tries + 1) }, Math.min(15000, 1000 * 2 ** tries)) }
         else setSyncState('offline')
       }
     }
     attempt(0)
   }
+  // Core status write: optimistic, local cache first, then Supabase.
+  const writeSt = (id: string, v: Status) => {
+    setStatus(s => { const n = { ...s, [id]: v }; statusRef.current = n; mergePending(id, { status: v }); saveLocal(n); return n })
+    setTimes(t => ({ ...t, [id]: new Date().toISOString() }))
+    sendPatch(id)
+  }
+  const nameOf = (id: string) => short(DATA.find(e => e.id === id)?.name || id)
+  const setSt = (id: string, v: Status, opts?: { silent?: boolean; prefix?: string }) => {
+    const prev = statusRef.current[id] || 'To contact'
+    if (prev === v) return
+    writeSt(id, v)
+    if (!opts?.silent) offerUndo((opts?.prefix || '') + nameOf(id) + ': ' + prev + ' → ' + v, () => { writeSt(id, prev); setUndo(null) })
+  }
+  const noteTimers = useRef<Record<string, number>>({})
+  const setNote = (id: string, v: string) => {
+    notesRef.current = { ...notesRef.current, [id]: v }; setNotes(notesRef.current)
+    mergePending(id, { note: v }); saveLocal(statusRef.current)
+    window.clearTimeout(noteTimers.current[id])
+    noteTimers.current[id] = window.setTimeout(() => sendPatch(id), 600)
+  }
+  useEffect(() => { // flush note edits when leaving the page
+    const f = () => { for (const id of Object.keys(noteTimers.current)) window.clearTimeout(noteTimers.current[id]); if (Object.keys(pending.current).length) flush() }
+    window.addEventListener('pagehide', f); document.addEventListener('visibilitychange', f)
+    return () => { window.removeEventListener('pagehide', f); document.removeEventListener('visibilitychange', f) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const pipe: Pipe = { set: (id, v) => setSt(id, v), note: id => notes[id] || '', setNote, at: id => times[id] || '', justSaved: id => !!savedTick[id] }
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2600) }
-  const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Copied ✓  Paste it to ' + short(e.name) : 'Could not copy: long-press the message instead') }
+  const autoMessaged = (e: Entry) => { if ((statusRef.current[e.id] || 'To contact') === 'To contact') setSt(e.id, 'Messaged', { prefix: 'Auto · ' }) }
+  const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Copied ✓  Paste it to ' + short(e.name) : 'Could not copy: long-press the message instead'); if (ok) autoMessaged(e) }
 
-  const send: Send = (e, a) => goAct(e, a, flash)
+  const send: Send = (e, a) => { goAct(e, a, flash); autoMessaged(e) }
   useEffect(() => {
     document.body.style.overflow = sel ? 'hidden' : ''
     const k = (ev: KeyboardEvent) => { if (ev.key === 'Escape') setSel(null) }
@@ -256,6 +344,8 @@ export default function App() {
   const counts = STATUSES.map(s => [s, DATA.filter(e => st(e.id) === s).length] as const)
   const artistOn = preset.includes('artist')
   const nextUp = DATA.find(e => st(e.id) === 'To contact')
+  const contacted = DATA.filter(e => st(e.id) !== 'To contact').length
+  const replied = DATA.filter(e => ['Replied', 'Quoted', 'Booked'].includes(st(e.id))).length
 
   return (
     <MotionConfig reducedMotion="user">
@@ -312,13 +402,25 @@ export default function App() {
               <li key={n} className="rounded-2xl bg-white/70 border border-stone-200/70 p-3"><div className="text-clay font-serif text-xl leading-none">{n}</div><div className="mt-1 font-semibold text-[14px]">{t}</div><div className="text-[12px] text-stone-500 leading-snug">{d}</div></li>
             ))}
           </ol>
-          <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar snap-row -mx-4 px-4">
+          <div className="mt-5 rounded-[24px] bg-white/75 border border-stone-200/70 p-3 sm:p-4 shadow-sm" data-board>
+            <div className="flex items-baseline justify-between gap-3 px-1">
+              <div className="text-[12px] uppercase tracking-[0.16em] text-clay font-semibold">Outreach progress</div>
+              <div className="text-[13px] text-stone-600 tabular-nums" data-progress><b className="text-ink text-[15px]">{contacted}/{DATA.length}</b> contacted · {replied} replied+</div>
+            </div>
+            <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-stone-100" aria-hidden>
+              {STATUSES.map(sx => counts.find(c => c[0] === sx)![1] > 0 && <motion.div key={sx} layout className={statusBar[sx]} initial={false} animate={{ width: (counts.find(c => c[0] === sx)![1] / DATA.length * 100) + '%' }} transition={spring} />)}
+            </div>
+          <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar snap-row -mx-1 px-1 pb-0.5" role="tablist" aria-label="Filter by status">
+            <motion.button whileTap={{ scale: 0.95 }} role="tab" aria-selected={stFilter === 'All'} onClick={() => setStFilter('All')} className={'shrink-0 min-w-[72px] min-h-11 rounded-2xl px-3.5 py-2 text-left border transition-colors ' + (stFilter === 'All' ? 'border-ink bg-white' : 'border-stone-200/70 bg-white/60')}>
+              <div className="text-[12px] text-stone-500">All</div><div className="text-2xl font-semibold tabular-nums leading-tight">{DATA.length}</div>
+            </motion.button>
             {counts.map(([s, n]) => (
               <motion.button whileTap={{ scale: 0.95 }} key={s} onClick={() => setStFilter(stFilter === s ? 'All' : s)} className={'shrink-0 min-w-[92px] min-h-11 rounded-2xl px-3.5 py-2.5 text-left border transition-colors ' + (stFilter === s ? 'border-ink bg-white' : 'border-stone-200/70 bg-white/60')}>
                 <div className="flex items-center gap-1.5 text-[12px] text-stone-500"><span className={'w-2 h-2 rounded-full ' + statusDot[s]} />{s}</div>
                 <div className="text-2xl font-semibold tabular-nums leading-tight">{n}</div>
               </motion.button>
             ))}
+          </div>
           </div>
           <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/70 border border-stone-200/70 px-3 py-1.5 text-[12.5px] text-stone-600" role="status" aria-live="polite" data-sync={syncState}>
             <span className={'w-2 h-2 rounded-full ' + (syncState === 'saved' || syncState === 'synced' ? 'bg-emerald-500' : syncState === 'offline' ? 'bg-rose-400' : 'bg-amber-400 animate-pulse')} />
@@ -357,6 +459,16 @@ export default function App() {
               <option value="priority">Priority</option><option value="price">Price ↑</option><option value="distance">Nearest</option>
             </select></label>
         </div>
+        <div className="-mt-1 mb-4 flex items-center gap-2" role="group" aria-label="View">
+          <span className="text-[12px] uppercase tracking-wider text-stone-400">View</span>
+          <div className="inline-flex rounded-full bg-white border border-stone-200 p-1">
+            {([['cards', '▦ Cards'], ['list', '☰ List'], ['board', '▥ Board']] as const).map(([v, l]) => (
+              <button key={v} data-view={v} aria-pressed={view === v} onClick={() => setView(v)} className={'relative min-h-9 px-3.5 rounded-full text-[13px] font-medium transition-colors ' + (view === v ? 'text-bone' : 'text-stone-600')}>
+                {view === v && <motion.span layoutId="viewpill" className="absolute inset-0 rounded-full bg-ink" transition={spring} />}
+                <span className="relative">{l}</span>
+              </button>))}
+          </div>
+        </div>
 
         {list.length === 0 ? (
           <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="rounded-[28px] bg-white/80 border border-stone-200 p-10 text-center">
@@ -365,23 +477,38 @@ export default function App() {
             <button onClick={reset} className="mt-5 min-h-12 px-6 rounded-full bg-ink text-bone font-medium">Clear all filters</button>
           </motion.div>
         ) : (
+          view === 'board' ? (
+            <Board list={list} st={st} pipe={pipe} onOpen={setSel} onSend={send} />
+          ) : view === 'list' ? (
+            <div className="grid gap-2.5" data-listview>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {list.map((e, i) => <ListRow key={e.id} e={e} i={i} status={st(e.id)} pipe={pipe} onOpen={() => setSel(e)} onSend={send} />)}
+              </AnimatePresence>
+            </div>
+          ) : (
           <motion.div layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence mode="popLayout" initial={true}>
-              {list.map((e, i) => <Card key={e.id} e={e} i={i} status={st(e.id)} onOpen={() => setSel(e)} onCopy={() => doCopy(e)} onSend={send} />)}
+              {list.map((e, i) => <Card key={e.id} e={e} i={i} status={st(e.id)} pipe={pipe} onOpen={() => setSel(e)} onCopy={() => doCopy(e)} onSend={send} />)}
             </AnimatePresence>
           </motion.div>
+          )
         )}
 
         <Chart onPick={setSel} />
         <NextTime />
         <footer className="mt-12 text-[12px] text-stone-500 leading-5 pb-6 max-w-3xl">
-          Statuses are saved to Berna's synced database, so they match across phone, laptop and any browser; this device keeps an offline copy. Distances are estimates from St. Luke's BGC, not measured routes. Prices are as published or reported by the source on each card; always confirm. JB Estrada's numbers are unverified. Status is saved on this device only. Nothing here sends messages.
+          Statuses are saved to Berna's synced database, so they match across phone, laptop and any browser; this device keeps an offline copy. Distances are estimates from St. Luke's BGC, not measured routes. Prices are as published or reported by the source on each card; always confirm. JB Estrada's numbers are unverified. Nothing here sends messages.
         </footer>
       </main>
 
-      <AnimatePresence>{sel && <Sheet key={sel.id} onSend={send} e={sel} status={st(sel.id)} onStatus={v => setSt(sel.id, v)} onClose={() => setSel(null)} onCopy={() => doCopy(sel)} />}</AnimatePresence>
+      <AnimatePresence>{sel && <Sheet key={sel.id} onSend={send} e={sel} status={st(sel.id)} pipe={pipe} onClose={() => setSel(null)} onCopy={() => doCopy(sel)} />}</AnimatePresence>
+      <AnimatePresence>{undo && <motion.div key={'u' + undo.k} role="status" data-undo initial={{ opacity: 0, y: 24, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 24, x: '-50%' }} transition={spring}
+        className="fixed z-[80] left-1/2 bottom-5 flex items-center gap-3 bg-ink text-bone text-[14px] pl-5 pr-2 py-2 rounded-full shadow-2xl max-w-[94vw]">
+        <span className="truncate">{undo.msg}</span>
+        <button onClick={undo.fn} className="shrink-0 min-h-9 px-3.5 rounded-full bg-bone text-ink font-semibold text-[13px]">Undo</button>
+      </motion.div>}</AnimatePresence>
       <AnimatePresence>{toast && <motion.div key="t" role="status" initial={{ opacity: 0, y: 16, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 16, x: '-50%' }} transition={spring}
-        className="fixed z-[70] left-1/2 bottom-24 bg-ink text-bone text-sm px-5 py-3 rounded-full shadow-2xl max-w-[90vw] text-center">{toast}</motion.div>}</AnimatePresence>
+        className="fixed z-[70] left-1/2 bottom-[76px] bg-ink/90 text-bone text-sm px-5 py-3 rounded-full shadow-2xl max-w-[90vw] text-center">{toast}</motion.div>}</AnimatePresence>
     </div>
     </MotionConfig>
   )
@@ -391,7 +518,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   return <div><div className="text-[12px] uppercase tracking-wider text-stone-400 mb-2">{title}</div><div className="flex gap-2 overflow-x-auto no-scrollbar snap-row -mx-1 px-1">{children}</div></div>
 }
 
-function Card({ e, i, status, onOpen, onCopy, onSend }: { e: Entry; i: number; status: Status; onOpen: () => void; onCopy: () => void; onSend: Send }) {
+function Card({ e, i, status, pipe, onOpen, onCopy, onSend }: { e: Entry; i: number; status: Status; pipe: Pipe; onOpen: () => void; onCopy: () => void; onSend: Send }) {
   const desktop = useDesktop(); DESKTOP = desktop
   const best = bestAct(e)
   const quick = actions(e).filter(a => a.ch !== 'call' && a !== best && !((a.ch === 'viberchat' || a.ch === 'viber') && !desktop) && !(desktop && a.ch === 'viberchat')).slice(0, desktop ? 6 : 4)
@@ -420,7 +547,7 @@ function Card({ e, i, status, onOpen, onCopy, onSend }: { e: Entry; i: number; s
         {isArtist(e) && e.pnum === undefined && <p className="text-[12.5px] text-clay">Rates not published: inquire via site / agency.</p>}
         <div className="mt-auto pt-2 flex gap-2">
           <motion.button whileTap={{ scale: 0.96 }} onClick={ev => { ev.stopPropagation(); onCopy() }} className="flex-1 h-12 rounded-2xl bg-ink text-bone font-semibold text-[15px]">Copy message</motion.button>
-          {e.mobile ? <motion.a whileTap={{ scale: 0.92 }} onClick={ev => ev.stopPropagation()} href={waHref(e)} target="_blank" rel="noopener noreferrer" className="h-12 w-12 rounded-2xl bg-[#25d366] text-white grid place-items-center text-lg" aria-label={'WhatsApp ' + e.name}>💬</motion.a>
+          {e.mobile ? <motion.a whileTap={{ scale: 0.92 }} onClick={ev => { ev.stopPropagation(); onCopy() }} href={waHref(e)} target="_blank" rel="noopener noreferrer" className="h-12 w-12 rounded-2xl bg-[#25d366] text-white grid place-items-center text-lg" aria-label={'WhatsApp ' + e.name}>💬</motion.a>
             : <button className="h-12 px-4 rounded-2xl border border-stone-200 text-stone-700 text-[14px] font-medium" onClick={ev => { ev.stopPropagation(); onOpen() }}>Details</button>}
         </div>
         <div className="pt-1" onClick={ev => ev.stopPropagation()}>
@@ -432,12 +559,84 @@ function Card({ e, i, status, onOpen, onCopy, onSend }: { e: Entry; i: number; s
             {quick.map(a => <motion.button key={a.ch} whileTap={{ scale: 0.94 }} onClick={() => onSend(e, a)} title={a.hint} className="shrink-0 min-h-11 px-3.5 rounded-full bg-bone border border-stone-200 text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden>{a.icon}</span>{a.label.replace('Viber: ', 'Viber ')}</motion.button>)}
           </div>
         </div>
+        <div className="pt-2 mt-1 border-t border-stone-100" onClick={ev => ev.stopPropagation()}>
+          <div className="flex items-center justify-between mb-1.5">
+            <div className="text-[11px] uppercase tracking-wider text-stone-400">Status · tap to change</div>
+            <AnimatePresence>{pipe.justSaved(e.id) && <motion.span key="s" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="text-[11.5px] text-emerald-600 font-semibold" data-savedtick={e.id}>Saved ✓</motion.span>}</AnimatePresence>
+          </div>
+          <StatusChips id={e.id} name={e.name} status={status} onSet={pipe.set} />
+          <details className="mt-2 group/n">
+            <summary className="cursor-pointer list-none min-h-9 flex items-center gap-1.5 text-[12.5px] text-stone-500"><span className="transition group-open/n:rotate-90">›</span>{pipe.note(e.id) ? <span className="truncate text-stone-700">📝 {pipe.note(e.id)}</span> : <span>Add note (quote, slot, deposit)</span>}</summary>
+            <div className="pt-1.5"><NoteBox id={e.id} pipe={pipe} compact /></div>
+          </details>
+        </div>
       </div>
     </motion.article>
   )
 }
 
-function Sheet({ e, status, onStatus, onClose, onCopy, onSend }: { e: Entry; status: Status; onStatus: (v: Status) => void; onClose: () => void; onCopy: () => void; onSend: Send }) {
+function ListRow({ e, i, status, pipe, onOpen, onSend }: { e: Entry; i: number; status: Status; pipe: Pipe; onOpen: () => void; onSend: Send }) {
+  const desktop = useDesktop(); DESKTOP = desktop
+  const best = bestAct(e)
+  const idx = STATUSES.indexOf(status)
+  const next: Status | null = status === 'To contact' ? 'Messaged' : status === 'Messaged' ? 'Replied' : status === 'Replied' ? 'Quoted' : status === 'Quoted' ? 'Booked' : null
+  void idx
+  return (
+    <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.25, delay: Math.min(i, 12) * 0.015 } }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.12 } }}
+      data-row={e.id} className="rounded-[22px] bg-white border border-stone-200/70 p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+      <div className="flex items-center gap-2.5">
+        <span className={'w-2.5 h-2.5 rounded-full shrink-0 ' + statusDot[status]} aria-hidden />
+        <button onClick={onOpen} className="flex-1 min-w-0 text-left">
+          <div className="truncate font-semibold text-[15px]"><span className="text-stone-400 tabular-nums mr-1.5">{e.order}</span>{short(e.name)}</div>
+          <div className="truncate text-[12px] text-stone-500">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area} · <span className="font-medium text-stone-600">{status}</span>{pipe.note(e.id) ? ' · 📝 ' + pipe.note(e.id) : ''}</div>
+        </button>
+        <AnimatePresence>{pipe.justSaved(e.id) && <motion.span key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[11.5px] text-emerald-600 font-semibold shrink-0" data-savedtick={e.id}>✓</motion.span>}</AnimatePresence>
+        {status === 'To contact' && <motion.button whileTap={{ scale: 0.94 }} onClick={() => onSend(e, best)} title={best.hint} aria-label={'Send via ' + best.label + ' to ' + e.name} className={'shrink-0 h-10 px-3 rounded-full text-[13px] font-semibold ' + actTone(best)}><span aria-hidden>{best.icon}</span> Send</motion.button>}
+        {next && status !== 'To contact' && <motion.button whileTap={{ scale: 0.94 }} onClick={() => pipe.set(e.id, next)} className="shrink-0 h-10 px-3 rounded-full bg-ink text-bone text-[13px] font-semibold" aria-label={'Move ' + e.name + ' to ' + next}>→ {next}</motion.button>}
+      </div>
+      <div className="mt-2.5"><StatusChips id={e.id} name={e.name} status={status} onSet={pipe.set} size="sm" /></div>
+    </motion.div>
+  )
+}
+
+function Board({ list, st, pipe, onOpen, onSend }: { list: Entry[]; st: (id: string) => Status; pipe: Pipe; onOpen: (e: Entry) => void; onSend: Send }) {
+  const desktop = useDesktop(); DESKTOP = desktop
+  return (
+    <div className="flex gap-3 overflow-x-auto no-scrollbar snap-row pb-3 -mx-4 px-4" data-boardview>
+      {STATUSES.map(col => {
+        const items = list.filter(e => st(e.id) === col)
+        return (
+          <div key={col} className="snap-start shrink-0 w-[78vw] sm:w-[260px] rounded-[24px] bg-white/60 border border-stone-200/70 p-2.5" data-col={col}>
+            <div className="flex items-center justify-between px-1.5 py-1"><div className="flex items-center gap-1.5 text-[13px] font-semibold"><span className={'w-2 h-2 rounded-full ' + statusDot[col]} />{col}</div><span className="text-[12px] tabular-nums text-stone-500">{items.length}</span></div>
+            <div className="mt-1.5 grid gap-2 min-h-[60px]">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {items.map(e => {
+                  const cur = st(e.id); const k = STATUSES.indexOf(cur)
+                  const fwd: Status | null = cur === 'Not a fit' ? null : (STATUSES[k + 1] && STATUSES[k + 1] !== 'Not a fit' ? STATUSES[k + 1] : null)
+                  return (
+                    <motion.div layout key={e.id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={spring} className="rounded-2xl bg-white border border-stone-200/80 p-3 shadow-sm" data-bcard={e.id}>
+                      <button onClick={() => onOpen(e)} className="w-full text-left"><div className="font-semibold text-[14px] leading-tight"><span className="text-stone-400 tabular-nums mr-1">{e.order}</span>{short(e.name)}</div><div className="text-[12px] text-stone-500 mt-0.5">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area}</div></button>
+                      {pipe.note(e.id) && <div className="mt-1.5 text-[12px] text-stone-600 bg-bone/70 rounded-xl px-2 py-1 line-clamp-2">📝 {pipe.note(e.id)}</div>}
+                      <div className="mt-2 flex items-center gap-1.5">
+                        {cur === 'To contact' && <button onClick={() => onSend(e, bestAct(e))} className={'h-9 px-3 rounded-full text-[12.5px] font-semibold ' + actTone(bestAct(e))}>Send</button>}
+                        {fwd && <button onClick={() => pipe.set(e.id, fwd)} className="h-9 px-3 rounded-full bg-ink text-bone text-[12.5px] font-semibold">→ {fwd}</button>}
+                        {cur !== 'Not a fit' && cur !== 'Booked' && <button onClick={() => pipe.set(e.id, 'Not a fit')} className="h-9 px-2.5 rounded-full border border-stone-200 text-[12.5px] text-stone-500">Not a fit</button>}
+                        {pipe.justSaved(e.id) && <span className="text-[11.5px] text-emerald-600 font-semibold ml-auto">Saved ✓</span>}
+                      </div>
+                    </motion.div>
+                  )
+                })}
+              </AnimatePresence>
+              {items.length === 0 && <div className="text-[12px] text-stone-400 px-1.5 py-3">Empty</div>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function Sheet({ e, status, pipe, onClose, onCopy, onSend }: { e: Entry; status: Status; pipe: Pipe; onClose: () => void; onCopy: () => void; onSend: Send }) {
   const desktop = useDesktop(); DESKTOP = desktop
   const best = bestAct(e)
   const controls = useDragControls()
@@ -493,7 +692,11 @@ function Sheet({ e, status, onStatus, onClose, onCopy, onSend }: { e: Entry; sta
             </div>
             <div>
               <div className="text-[11px] tracking-widest font-semibold text-stone-400 mb-2">STATUS · SYNCED ACROSS YOUR DEVICES</div>
-              <div className="flex gap-2 overflow-x-auto no-scrollbar snap-row">{STATUSES.map(s => <Chip key={s} on={status === s} onClick={() => onStatus(s)}><span className={'w-2 h-2 rounded-full ' + statusDot[s]} />{s}</Chip>)}</div>
+              <StatusChips id={e.id} name={e.name} status={status} onSet={pipe.set} />
+              <div className="mt-3">
+                <div className="flex items-center justify-between mb-1.5"><div className="text-[11px] tracking-widest font-semibold text-stone-400">NOTES · QUOTE, SLOT, DEPOSIT</div><AnimatePresence>{pipe.justSaved(e.id) && <motion.span key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[11.5px] text-emerald-600 font-semibold">Saved ✓</motion.span>}</AnimatePresence></div>
+                <NoteBox id={e.id} pipe={pipe} rows={3} />
+              </div>
             </div>
             <p className="text-[12px] text-stone-400 break-words pb-2">Source: {e.src}</p>
           </div>
