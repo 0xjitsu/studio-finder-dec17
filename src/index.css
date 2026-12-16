@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #14110f;
+  --color-paper: #faf7f2;
+  --color-accent: #e5484d;
+}
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #faf7f2; color: #14110f; font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.sheet { animation: sheetUp .28s cubic-bezier(.2,.8,.2,1); }
+.fade { animation: fadeIn .2s ease; }
+.card-in { animation: pop .35s ease both; }
+input[type=range] { accent-color: #14110f; }
+@media (prefers-reduced-motion: reduce) { .sheet,.fade,.card-in { animation: none; } }
