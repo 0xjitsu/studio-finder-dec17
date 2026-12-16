@@ -40,6 +40,22 @@ export function StatusPill({ id, name, status, onSet }: { id: string; name: stri
   )
 }
 
+// Always-visible one-tap segmented row of all 6 statuses (wraps to 2 rows on narrow cards). v11.1c
+export function StatusRow({ id, name, status, onSet }: { id: string; name: string; status: Status; onSet: (id: string, v: Status) => void }) {
+  return (
+    <div role="group" aria-label={'Status for ' + name} data-chips={id} onClick={ev => ev.stopPropagation()} onPointerDown={ev => ev.stopPropagation()} className="flex flex-wrap gap-1.5 pt-2.5 border-t border-line/70">
+      {STATUSES.map(s => {
+        const on = s === status
+        return <motion.button key={s} type="button" whileTap={{ scale: 0.92 }} data-st={s} data-testid="status-chip" aria-pressed={on} aria-label={statusShort[s] + ' for ' + name}
+          onClick={ev => { ev.stopPropagation(); if (!on) { tap(); onSet(id, s) } }}
+          className={'shrink-0 rounded-full border font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors min-h-9 px-2.5 text-[12px] ' + (on ? statusChipOn[s] + ' shadow-sm' : 'bg-surface text-muted border-line hover:border-clay/60')}>
+          {on ? <span aria-hidden>✓</span> : <span aria-hidden className={'w-1.5 h-1.5 rounded-full ' + statusDot[s]} />}{statusShort[s]}
+        </motion.button>
+      })}
+    </div>
+  )
+}
+
 export function StatusChips({ id, name, status, onSet, size = 'md' }: { id: string; name: string; status: Status; onSet: (id: string, v: Status) => void; size?: 'sm' | 'md' }) {
   return (
     <div role="group" aria-label={'Status for ' + name} data-chips={id} onClick={ev => ev.stopPropagation()} className={'flex gap-1.5 ' + (size === 'sm' ? 'flex-wrap' : 'overflow-x-auto no-scrollbar snap-row -mx-1 px-1')}>

@@ -5,7 +5,7 @@ import {
   short, priceShort, priceParts, statusDot, kmLabel, hmuaLabel, hmuaOf, initials, plateHue,
   type Entry, type Status, type Pipe, type Send,
 } from '../lib'
-import { StatusPill, NoteBox, Tag } from './ui'
+import { StatusRow, NoteBox, Tag } from './ui'
 
 function Plate({ e, i, small }: { e: Entry; i: number; small?: boolean }) {
   return (
@@ -45,8 +45,8 @@ export function Card({ e, i, status, pipe, onOpen, onSend }: { e: Entry; i: numb
         <div className="font-serif leading-none tracking-tight shrink-0" style={{ fontSize: price.label === 'Rate on request' ? '19px' : '24px' }}>{price.big}</div>
         <div className="flex flex-wrap gap-1 min-w-0">{quietTags.map(t => <Tag key={t.label} tone={t.tone}>{t.label}</Tag>)}</div>
         <AnimatePresence>{pipe.justSaved(e.id) && <motion.span key="s" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="text-[11px] text-ok-ink font-semibold shrink-0" data-savedtick={e.id} data-testid="saved-tick">Saved ✓</motion.span>}</AnimatePresence>
-        <div className="ml-auto shrink-0"><StatusPill id={e.id} name={e.name} status={status} onSet={pipe.set} /></div>
       </div>
+      <div className="px-3.5 sm:px-4 pb-3"><StatusRow id={e.id} name={e.name} status={status} onSet={pipe.set} /></div>
       {desktop && <div className="px-3.5 sm:px-4 pb-3.5 sm:pb-4 -mt-1" onClick={ev => ev.stopPropagation()}><NoteBox id={e.id} pipe={pipe} compact rows={1} /></div>}
     </motion.article>
   )
@@ -70,8 +70,8 @@ export function ListRow({ e, i, status, pipe, onOpen, onSend }: { e: Entry; i: n
         <AnimatePresence>{pipe.justSaved(e.id) && <motion.span key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[11.5px] text-ok-ink font-semibold shrink-0" data-savedtick={e.id} data-testid="saved-tick">✓</motion.span>}</AnimatePresence>
         {status === 'To contact' && <motion.button whileTap={{ scale: 0.94 }} onClick={() => onSend(e, best)} title={best.hint} aria-label={'Send via ' + best.label + ' to ' + e.name} className={'shrink-0 h-10 px-3 rounded-full text-[13px] font-semibold ' + actTone(best)}>Send</motion.button>}
         {next && status !== 'To contact' && <motion.button whileTap={{ scale: 0.94 }} onClick={() => pipe.set(e.id, next)} className="shrink-0 h-10 px-3 rounded-full bg-ink text-bone text-[13px] font-semibold" aria-label={'Move ' + e.name + ' to ' + next}>→ {next}</motion.button>}
-        <div className="shrink-0"><StatusPill id={e.id} name={e.name} status={status} onSet={pipe.set} /></div>
       </div>
+      <div className="mt-2 px-1"><StatusRow id={e.id} name={e.name} status={status} onSet={pipe.set} /></div>
       <details className="mt-1.5 group/n" onClick={ev => ev.stopPropagation()}>
         <summary className="cursor-pointer list-none min-h-8 flex items-center gap-1.5 text-[12.5px] text-muted"><span className="transition group-open/n:rotate-90">›</span>{pipe.note(e.id) ? <span className="truncate text-ink/85">Note: {pipe.note(e.id)}</span> : <span>Add note (quote, slot, deposit)</span>}</summary>
         <div className="pt-1.5"><NoteBox id={e.id} pipe={pipe} compact /></div>
@@ -102,7 +102,8 @@ export function Board({ list, st, pipe, onOpen, onSend }: { list: Entry[]; st: (
                       <div className="min-w-0 flex-1">
                         <button onClick={() => onOpen(e)} className="w-full text-left"><div className="font-serif text-[14.5px] leading-tight truncate"><span className="text-muted tabular-nums mr-1 font-sans text-[11.5px]">{e.order}</span>{short(e.name)}</div><div className="text-[12px] text-muted mt-0.5 truncate">{priceShort(e)} · {e.area === 'Any' ? 'Any area' : e.area} · {kmLabel(e)}</div></button>
                         {pipe.note(e.id) && <div className="mt-1.5 text-[12px] text-muted bg-surface-2/70 rounded-xl px-2 py-1 line-clamp-2">Note: {pipe.note(e.id)}</div>}
-                        <div className="mt-2 flex items-center gap-1.5">
+                        <div className="mt-2"><StatusRow id={e.id} name={e.name} status={cur} onSet={pipe.set} /></div>
+                        <div className="mt-1.5 flex items-center gap-1.5 empty:hidden">
                           {cur === 'To contact' && <button onClick={() => onSend(e, bestAct(e))} className={'h-9 px-3 rounded-full text-[12.5px] font-semibold ' + actTone(bestAct(e))}>Send</button>}
                           {fwd && <button onClick={() => pipe.set(e.id, fwd)} className="h-9 px-3 rounded-full bg-ink text-bone text-[12.5px] font-semibold">→ {fwd}</button>}
                           {cur !== 'Not a fit' && cur !== 'Booked' && <button onClick={() => pipe.set(e.id, 'Not a fit')} className="h-9 px-2.5 rounded-full border border-line text-[12.5px] text-muted">Not a fit</button>}
