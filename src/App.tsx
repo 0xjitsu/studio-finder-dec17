@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, MotionConfig, useDragControls, type PanInfo } from 'motion/react'
 import raw from './data.json'
 import { STATUSES, type Entry, type Status } from './types'
+import { sb, fetchAll, upsert, upsertMany } from './sync'
 
 const DATA = raw as Entry[]
 const AREAS = ['Makati', 'BGC', 'Pasig', 'Pasay']
@@ -24,6 +25,7 @@ const PRESETS: Preset[] = [
 ]
 const PRICE_CAP = 25000
 const KEY = 'studio-finder-dec17-status'
+const PENDING_KEY = 'studio-finder-dec17-pending'
 const digits = (s: string) => s.replace(/[^0-9]/g, '')
 const enc = encodeURIComponent
 const fmt = (n: number) => '₱' + n.toLocaleString('en-PH')
@@ -154,10 +156,69 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [scrolled, setScrolled] = useState(false)
   const [status, setStatus] = useState<Record<string, Status>>(() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } })
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(status)) } catch { /* ignore */ } }, [status])
+  const [syncState, setSyncState] = useState<'loading' | 'synced' | 'saving' | 'saved' | 'retrying' | 'offline'>(sb ? 'loading' : 'offline')
+  const pending = useRef<Record<string, Status>>({})
+  const statusRef = useRef(status); statusRef.current = status
+  const saveLocal = (n: Record<string, Status>) => { try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* ignore */ } try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending.current)) } catch { /* ignore */ } }
+  useEffect(() => { try { pending.current = JSON.parse(localStorage.getItem(PENDING_KEY) || '{}') } catch { /* ignore */ } }, [])
+  const applyServer = (rows: { entry_id: string; status: Status }[]) => {
+    const n: Record<string, Status> = {}
+    for (const r of rows) n[r.entry_id] = r.status
+    for (const [id, v] of Object.entries(pending.current)) n[id] = v // keep unsynced local taps
+    statusRef.current = n; setStatus(n); saveLocal(n)
+  }
+  const flush = async () => {
+    const ids = Object.keys(pending.current)
+    if (!ids.length) return true
+    try { await upsertMany(ids.map(id => ({ entry_id: id, status: pending.current[id] }))); for (const id of ids) if (pending.current[id] !== undefined) delete pending.current[id]; saveLocal(statusRef.current); return true }
+    catch { return false }
+  }
+  const pull = async (migrate: boolean) => {
+    if (!sb) { setSyncState('offline'); return }
+    try {
+      await flush()
+      const rows = await fetchAll()
+      if (migrate) {
+        const have = new Set(rows.map(r => r.entry_id))
+        const local = Object.entries(statusRef.current).filter(([id, v]) => !have.has(id) && v !== 'To contact').map(([id, v]) => ({ entry_id: id, status: v }))
+        if (local.length) { await upsertMany(local); rows.push(...local.map(l => ({ ...l, updated_at: '' }))) }
+      }
+      applyServer(rows)
+      setSyncState(Object.keys(pending.current).length ? 'retrying' : 'synced')
+    } catch { setSyncState('offline') }
+  }
+  const pullRef = useRef(pull); pullRef.current = pull
+  useEffect(() => {
+    pullRef.current(true)
+    const onFocus = () => { if (document.visibilityState !== 'hidden') pullRef.current(false) }
+    window.addEventListener('focus', onFocus); document.addEventListener('visibilitychange', onFocus); window.addEventListener('online', onFocus)
+    const iv = window.setInterval(() => pullRef.current(false), 10000)
+    let ch: ReturnType<NonNullable<typeof sb>['channel']> | null = null
+    if (sb) {
+      ch = sb.channel('studio_finder_status_live').on('postgres_changes', { event: '*', schema: 'public', table: 'studio_finder_status' }, () => pullRef.current(false)).subscribe()
+    }
+    return () => { window.removeEventListener('focus', onFocus); document.removeEventListener('visibilitychange', onFocus); window.removeEventListener('online', onFocus); window.clearInterval(iv); if (sb && ch) sb.removeChannel(ch) }
+  }, [])
   useEffect(() => { const f = () => setScrolled(window.scrollY > 24); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   const st = (id: string): Status => status[id] || 'To contact'
-  const setSt = (id: string, v: Status) => setStatus(s => { const n = { ...s, [id]: v }; try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* ignore */ } return n })
+  const setSt = (id: string, v: Status) => {
+    setStatus(s => { const n = { ...s, [id]: v }; statusRef.current = n; pending.current[id] = v; saveLocal(n); return n })
+    if (!sb) { setSyncState('offline'); return }
+    setSyncState('saving')
+    const attempt = async (tries: number): Promise<void> => {
+      try {
+        await upsert(id, v)
+        if (pending.current[id] === v) delete pending.current[id]
+        saveLocal(statusRef.current)
+        setSyncState(Object.keys(pending.current).length ? 'saving' : 'saved')
+        window.setTimeout(() => setSyncState(x => x === 'saved' ? 'synced' : x), 2500)
+      } catch {
+        if (tries < 6) { setSyncState('retrying'); window.setTimeout(() => { if (pending.current[id] === v) attempt(tries + 1) }, Math.min(15000, 1000 * 2 ** tries)) }
+        else setSyncState('offline')
+      }
+    }
+    attempt(0)
+  }
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2600) }
   const doCopy = async (e: Entry) => { const ok = await copyText(e.msg); flash(ok ? 'Copied ✓  Paste it to ' + short(e.name) : 'Could not copy: long-press the message instead') }
 
@@ -259,6 +320,10 @@ export default function App() {
               </motion.button>
             ))}
           </div>
+          <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/70 border border-stone-200/70 px-3 py-1.5 text-[12.5px] text-stone-600" role="status" aria-live="polite" data-sync={syncState}>
+            <span className={'w-2 h-2 rounded-full ' + (syncState === 'saved' || syncState === 'synced' ? 'bg-emerald-500' : syncState === 'offline' ? 'bg-rose-400' : 'bg-amber-400 animate-pulse')} />
+            {{ loading: 'Loading synced statuses…', synced: 'Synced across your devices ✓', saving: 'Saving…', saved: 'Saved ✓', retrying: 'Retrying…', offline: sb ? 'Offline: saved on this device, will sync when back online' : 'Saved on this device only' }[syncState]}
+          </div>
           {nextUp && <button onClick={() => setSel(nextUp)} className="mt-3 w-full sm:w-auto min-h-12 rounded-2xl bg-ink text-bone px-5 text-left flex items-center justify-between gap-4"><span className="text-[14px]"><span className="text-bone/60">Next to contact · </span>#{nextUp.order} {short(nextUp.name)}</span><span>→</span></button>}
         </motion.section>
 
@@ -310,7 +375,7 @@ export default function App() {
         <Chart onPick={setSel} />
         <NextTime />
         <footer className="mt-12 text-[12px] text-stone-500 leading-5 pb-6 max-w-3xl">
-          Distances are estimates from St. Luke's BGC, not measured routes. Prices are as published or reported by the source on each card; always confirm. JB Estrada's numbers are unverified. Status is saved on this device only. Nothing here sends messages.
+          Statuses are saved to Berna's synced database, so they match across phone, laptop and any browser; this device keeps an offline copy. Distances are estimates from St. Luke's BGC, not measured routes. Prices are as published or reported by the source on each card; always confirm. JB Estrada's numbers are unverified. Status is saved on this device only. Nothing here sends messages.
         </footer>
       </main>
 
@@ -427,7 +492,7 @@ function Sheet({ e, status, onStatus, onClose, onCopy, onSend }: { e: Entry; sta
               {!(e.mobile || e.email) && <p className="mt-2.5 text-[13px] text-clay">No WhatsApp, SMS or email on file: use Viber (message ready) or Instagram/website (message copied, paste it).</p>}
             </div>
             <div>
-              <div className="text-[11px] tracking-widest font-semibold text-stone-400 mb-2">STATUS · SAVED ON THIS DEVICE</div>
+              <div className="text-[11px] tracking-widest font-semibold text-stone-400 mb-2">STATUS · SYNCED ACROSS YOUR DEVICES</div>
               <div className="flex gap-2 overflow-x-auto no-scrollbar snap-row">{STATUSES.map(s => <Chip key={s} on={status === s} onClick={() => onStatus(s)}><span className={'w-2 h-2 rounded-full ' + statusDot[s]} />{s}</Chip>)}</div>
             </div>
             <p className="text-[12px] text-stone-400 break-words pb-2">Source: {e.src}</p>
